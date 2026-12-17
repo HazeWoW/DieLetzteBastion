@@ -1,11 +1,11 @@
 // Die letzte Bastion – Spiellogik
 'use strict';
-const VERSION='1.0';
+const VERSION='1.0.1';
 
 // ================= HIER ANPASSEN (Standardwerte) =================
 // Alle Werte lassen sich im Spiel unter Mehr → Verwaltung ändern.
 const STANDARD={
- stufenDauer:120,      // Sekunden pro Stufe
+ stufenDauer:300,      // Sekunden pro Stufe
  bossAlle:5,           // Boss alle X Stufen
  bossAnteil:10,        // % der Boss-LP, die sich an deiner Stärke ausrichten
  gegnerLP:1,           // Faktor Gegner-Lebenspunkte
@@ -13,6 +13,8 @@ const STANDARD={
  gegnerSchaden:1,      // Faktor Schaden an Mauer und Burg
  championChance:2,     // % Chance pro Gegner (nur tagsüber)
  maxGegner:60,         // Höchstzahl gleichzeitiger Gegner
+ heldReichweite:300,   // Reichweite des Waldläufers
+ truhe:1,              // Faktor Stufentruhe
  goldFaktor:1,
  epFaktor:1,
  heldFremdEP:25,       // % EP für den Helden aus Kills der Türme
@@ -32,7 +34,8 @@ const STANDARD={
 const VERWALTUNG=[
  ['Stufen',[['stufenDauer','Stufendauer','Sekunden',10],['bossAlle','Boss alle … Stufen','',1],['bossAnteil','Boss: Anteil nach deiner Stärke','%',1]]],
  ['Gegner',[['gegnerLP','Lebenspunkte','Faktor',.05],['gegnerAnzahl','Anzahl','Faktor',.05],['gegnerSchaden','Schaden an Mauer/Burg','Faktor',.05],['championChance','Champion-Chance','% pro Gegner',.1],['maxGegner','Höchstens gleichzeitig','',5]]],
- ['Belohnung',[['goldFaktor','Gold','Faktor',.05],['epFaktor','EP','Faktor',.05],['heldFremdEP','Held-EP aus Turm-Kills','%',1]]],
+ ['Held',[['heldReichweite','Reichweite Waldläufer','',10]]],
+ ['Belohnung',[['truhe','Stufentruhe','Faktor',.05],['goldFaktor','Gold','Faktor',.05],['epFaktor','EP','Faktor',.05],['heldFremdEP','Held-EP aus Turm-Kills','%',1]]],
  ['Lernen',[['lernProKill','Lernen pro Kill','%',.0005]]],
  ['Nacht',[['nachtVon','Ruhe ab','Uhr',1],['nachtBis','Ruhe bis','Uhr',1],['nachtGegner','Gegner in der Nacht','%',5]]],
  ['Mauer und Burg',[['reparatur','Selbstreparatur','% pro Minute',.1],['burgErholung','Burg-Erholung','% pro Minute',.5]]],
@@ -89,8 +92,10 @@ const FORSCHUNG=[
  {key:'maurer',name:'Maurerkunst',kat:'Verteidigung',max:15,g0:120,f:1.8,w0:0,w1:1,d0:180,text:'+30 % Selbstreparatur der Mauer'},
  {key:'burg',name:'Burgfeste',kat:'Verteidigung',max:15,g0:150,f:1.8,w0:0,w1:1,d0:240,text:'+20 % Burg-Lebenspunkte'},
  {key:'schaerfe',name:'Scharfe Spitzen',kat:'Held',max:30,g0:100,f:1.7,w0:0,w1:1,d0:150,text:'+6 % Heldenschaden'},
+ {key:'falke',name:'Falkenblick',kat:'Held',max:10,g0:150,f:1.8,w0:0,w1:1,d0:240,text:'+5 % Reichweite des Waldläufers'},
  {key:'adler',name:'Adlerauge',kat:'Held',max:15,g0:180,f:1.8,w0:0,w1:1,d0:240,text:'+1 % kritische Trefferchance'},
- {key:'lange',name:'Lange Belagerung',kat:'Kriegskunst',max:8,g0:300,f:2.2,w0:1,w1:2,d0:600,text:'+15 s Dauer pro Stufe'},
+ {key:'lange',name:'Lange Belagerung',kat:'Kriegskunst',max:20,g0:300,f:1.7,w0:1,w1:1,d0:600,text:'+30 s Dauer pro Stufe'},
+ {key:'gelehrt',name:'Gelehrtenglück',kat:'Kriegskunst',max:25,g0:250,f:1.75,w0:1,w1:1,d0:400,text:'+2 % Chance auf zusätzliches Wissen von Champions und Bossen; ab Höchststufe 40 auch 0,1 % Chance von normalen Gegnern'},
  {key:'beute',name:'Kriegsbeute',kat:'Kriegskunst',max:25,g0:150,f:1.8,w0:0,w1:1,d0:240,text:'+6 % Gold von Gegnern'},
  {key:'handel',name:'Handelswege',kat:'Siedlung',max:8,g0:100,f:1.7,w0:0,w1:1,d0:180,text:'−6 % Preise beim Händler'},
 ];
@@ -135,18 +140,19 @@ function laden(){
  else{S=st;const n=neuerStand();for(const k in n.lauf)if(S.lauf[k]===undefined)S.lauf[k]=n.lauf[k];for(const k in n.lauf.held)if(S.lauf.held[k]===undefined)S.lauf.held[k]=n.lauf.held[k];for(const k of SKILL_REIHE)if(!S.lauf.held.skills[k])S.lauf.held.skills[k]={l:1,xp:0};S.cfg=S.cfg||{};S.log=S.log||[];S.ewig=S.ewig||n.ewig}
  // HP-Anteile in absolute Werte
  S.lauf.abschnitte.forEach((a,i)=>{if(a.hp<=1)a.hp=a.hp*secMax(i)});if(S.lauf.burg<=1)S.lauf.burg=S.lauf.burg*burgMax();
+ if(S.lauf.truheRekord===undefined)S.lauf.truheRekord=S.lauf.hoechste-1;if(S.lauf.bossRekord===undefined)S.lauf.bossRekord=S.lauf.hoechste-S.lauf.hoechste%Math.max(1,Math.round(C('bossAlle')))-(istBossStufe(S.lauf.hoechste)?C('bossAlle'):0);
  if(istBossStufe(S.lauf.stufe))spawnBoss();
 }
 function speichern(){try{localStorage.setItem('bastion_spielstand',JSON.stringify(S))}catch(e){}}
 function logEintrag(t,zeit){S.log.unshift({t:zeit||Date.now(),x:t});if(S.log.length>40)S.log.length=40}
 
 // ---------------- Werte ----------------
-const hpMul=L=>Math.pow(1.15,L-1)*C('gegnerLP');
+const hpMul=L=>1.3*Math.pow(1.15,L-1)*C('gegnerLP');
 const dmgMul=L=>Math.pow(1.10,L-1)*C('gegnerSchaden');
 const goldMul=L=>Math.pow(1.09,L-1)*C('goldFaktor')*(1+.06*fl('beute'));
 const epMul=L=>Math.pow(1.10,L-1)*C('epFaktor');
 function istBossStufe(L){return L%Math.max(1,Math.round(C('bossAlle')))===0}
-function stufenDauer(){return C('stufenDauer')+15*fl('lange')}
+function stufenDauer(){return C('stufenDauer')+30*fl('lange')}
 function istNacht(ms){const h=new Date(ms).getHours()+new Date(ms).getMinutes()/60,a=C('nachtVon'),b=C('nachtBis');return a>b?(h>=a||h<b):(h>=a&&h<b)}
 function secMax(i){const a=S.lauf.abschnitte[i];return 250*Math.pow(1.12,a.lvl-1)*MATB[MAT[matIndex(a.lvl)][2]]*(i==2?1.2:SEK[i].art=='turm'?1.1:1)}
 function burgMax(){return 500*Math.pow(1.1,S.lauf.stufe-1)*(1+.2*fl('burg'))}
@@ -172,6 +178,7 @@ function forschDauer(f){return f.d0*Math.pow(1.5,fl(f.key))}
 function heldEPBedarf(l){return 40*Math.pow(1.2,l-1)}
 function skillBedarf(l){return 15*Math.pow(1.18,l-1)}
 function heldDmg(){const H=S.lauf.held;return 7*Math.pow(1.08,H.lvl-1)*(1+.03*H.attr.kraft)*(1+.03*(H.skills.schuss.l-1))*(1+.06*fl('schaerfe'))}
+function heldRw(){return C('heldReichweite')*(1+.05*fl('falke'))}
 function heldIv(){return .9/(1+.02*S.lauf.held.attr.geschick)}
 function heldKrit(){const H=S.lauf.held;return Math.min(.75,.05+.005*H.attr.auge+.002*(H.skills.praez.l-1)+.01*fl('adler'))}
 function heldKritMul(){return 1.8+.04*(S.lauf.held.skills.praez.l-1)}
@@ -200,9 +207,11 @@ function schaden(e,amt,quelle){
  if(e.hp<=1e-9)toeten(e,quelle);return echt}
 function toeten(e,q){if(e.tot)return;e.tot=true;const L=S.lauf,st=S.ewig.stats;L.res.gold+=e.gold;st.gold+=e.gold;
  const d=GEGNER[e.typ];if(d.drop)for(const k in d.drop){const[p,a,b]=d.drop[k];if(Math.random()<p)L.res[k]=(L.res[k]||0)+a+Math.floor(Math.random()*(b-a+1))}
+ const gl=.02*fl('gelehrt');if(e.typ=='champion'&&Math.random()<gl)L.res.wissen++;
+ if(e.typ!='champion'&&e.typ!='boss'&&S.lauf.hoechste>=40&&Math.random()<.001*fl('gelehrt'))L.res.wissen++;
  st.kills[e.typ]=(st.kills[e.typ]||0)+1;if(q&&q.t)q.t.kills++;
  if(e.typ=='champion'){st.champions++;meldung('Champion besiegt! Wissen erbeutet.',e)}
- if(e.typ=='boss'){st.bosse++;const w=2+Math.floor(S.lauf.stufe/5);L.res.wissen+=w;L.res.eisen+=5+Math.floor(S.lauf.stufe/2);L.res.stein+=10+S.lauf.stufe;meldung(`${e.name} ist gefallen! +${w} Wissen`,e,1)}
+ if(e.typ=='boss'){st.bosse++;let w=2+Math.floor(S.lauf.stufe/5);for(let i=0,n=w;i<n;i++)if(Math.random()<gl)w++;if(S.lauf.stufe>(L.bossRekord||0)){L.bossRekord=S.lauf.stufe;w+=2+Math.floor(S.lauf.stufe/5)}L.res.wissen+=w;L.res.eisen+=5+Math.floor(S.lauf.stufe/2);L.res.stein+=10+S.lauf.stufe;meldung(`${e.name} ist gefallen! +${w} Wissen`,e,1)}
  if(RT.live)RT.tote.push({e,t:.45})}
 function heldEP(x){const H=S.lauf.held;H.ep+=x;while(H.ep>=heldEPBedarf(H.lvl)){H.ep-=heldEPBedarf(H.lvl);H.lvl++;H.punkte+=2;if(RT.live)toast(`Waldläufer erreicht Stufe ${H.lvl}`);if(H.auto)autoVerteilen()}}
 function autoVerteilen(){const H=S.lauf.held,z=['kraft','geschick','kraft','auge'];while(H.punkte>0){H.attr[z[H.verteilt%4]]++;H.verteilt++;H.punkte--}}
@@ -218,7 +227,7 @@ function schritt(dt,now){
  const L=S.lauf;RT.simZeit=now;const nacht=istNacht(now);RT.nacht=nacht;
  S.ewig.stats.spielzeit+=dt;
  // Spawnen
- const iv=Math.max(.45,2.4*Math.pow(.985,L.stufe-1));RT.acc+=dt/iv*C('gegnerAnzahl')*(nacht?C('nachtGegner')/100:1);
+ const iv=Math.max(.35,1.6*Math.pow(.98,L.stufe-1));RT.acc+=dt/iv*C('gegnerAnzahl')*(nacht?C('nachtGegner')/100:1);
  while(RT.acc>=1){RT.acc-=1;if(RT.gegner.length>=C('maxGegner'))continue;
   const hatChamp=RT.gegner.some(e=>e.typ=='champion'&&!e.tot);
   if(!nacht&&!hatChamp&&L.stufe>=3&&Math.random()<C('championChance')/100){spawn('champion');if(RT.live)toast('Ein Champion erscheint!')}
@@ -266,18 +275,23 @@ function fx(art,x,y,si){RT.fx.push({art,x,y,si,t:.5})}
 
 function heldSchritt(dt){const H=S.lauf.held;RT.heldCd-=dt;const dmg=heldDmg(),q={held:1};
  const treff=(e,mul)=>{let d=dmg*mul;const k=Math.random()<heldKrit();if(k){d*=heldKritMul();skillXP('praez',1)}schaden(e,d,q);return k};
- let n=0;while(RT.heldCd<=0&&n<5){n++;const z=nahsteZiele(HELD_X,HELD_Y,520,1);if(!z.length){RT.heldCd=.2;break}treff(z[0],1);skillXP('schuss',1);schuss('pfeil',HELD_X+8,HELD_Y-55,z[0]);RT.heldRec=.25;RT.heldCd+=heldIv()}
+ let n=0;while(RT.heldCd<=0&&n<5){n++;const z=nahsteZiele(HELD_X,HELD_Y,heldRw(),1);if(!z.length){RT.heldCd=.2;break}treff(z[0],1);skillXP('schuss',1);schuss('pfeil',HELD_X+8,HELD_Y-55,z[0]);RT.heldRec=.25;RT.heldCd+=heldIv()}
  for(const k of['multi','brand','kopf']){const sk=SKILLS[k];if(H.lvl<sk.ab)continue;RT.skillCd[k]-=dt;if(RT.skillCd[k]>0)continue;const l=H.skills[k].l;
-  if(k=='multi'){const z=nahsteZiele(HELD_X,HELD_Y,520,2+Math.floor(l/3));if(!z.length)continue;for(const e of z){treff(e,.8+.05*l);schuss('pfeil',HELD_X+8,HELD_Y-55,e)}skillXP('multi',z.length)}
-  if(k=='brand'){const z=nahsteZiele(HELD_X,HELD_Y,520,1);if(!z.length)continue;const ts=inRadius(z[0].x,z[0].y,30);for(const e of ts){treff(e,1.2+.08*l);e.brand=4;e.brandDps=Math.max(e.brandDps,dmg*.4*(1+.08*l));e.brandQ=q}schuss('feuer',HELD_X+8,HELD_Y-55,z[0]);skillXP('brand',ts.length)}
-  if(k=='kopf'){const z=RT.gegner.filter(e=>!e.tot).sort((a,b)=>b.hp-a.hp);if(!z.length)continue;treff(z[0],6+.3*l);schuss('bolzen',HELD_X+8,HELD_Y-55,z[0]);skillXP('kopf',1)}
+  if(k=='multi'){const z=nahsteZiele(HELD_X,HELD_Y,heldRw(),2+Math.floor(l/3));if(!z.length)continue;for(const e of z){treff(e,.8+.05*l);schuss('pfeil',HELD_X+8,HELD_Y-55,e)}skillXP('multi',z.length)}
+  if(k=='brand'){const z=nahsteZiele(HELD_X,HELD_Y,heldRw(),1);if(!z.length)continue;const ts=inRadius(z[0].x,z[0].y,30);for(const e of ts){treff(e,1.2+.08*l);e.brand=4;e.brandDps=Math.max(e.brandDps,dmg*.4*(1+.08*l));e.brandQ=q}schuss('feuer',HELD_X+8,HELD_Y-55,z[0]);skillXP('brand',ts.length)}
+  if(k=='kopf'){const rw=heldRw();const z=RT.gegner.filter(e=>!e.tot&&(e.x-HELD_X)**2+(e.y-HELD_Y)**2<=rw*rw).sort((a,b)=>b.hp-a.hp);if(!z.length)continue;treff(z[0],6+.3*l);schuss('bolzen',HELD_X+8,HELD_Y-55,z[0]);skillXP('kopf',1)}
   RT.skillCd[k]=sk.cd}
  if(RT.heldRec>0)RT.heldRec-=dt}
 
 function stufeEnde(){const L=S.lauf;L.timer=0;
  if(istBossStufe(L.stufe)&&RT.boss&&!RT.boss.tot){niederlage(`${RT.boss.name} wurde nicht besiegt`);return}
  RT.boss=null;
- if(L.auto){neueStufe(L.stufe+1)}else if(istBossStufe(L.stufe))spawnBoss()}
+ if(L.auto){truhe();neueStufe(L.stufe+1)}else if(istBossStufe(L.stufe))spawnBoss()}
+function truhe(){const L=S.lauf,St=L.stufe,erst=St>(L.truheRekord||0);
+ let z=0;L.abschnitte.forEach((a,i)=>z+=Math.min(1,a.hp/secMax(i)));z=.5+.5*z/5;const f=z*C('truhe')*(erst?2:1)*(stufenDauer()/300);
+ const b={gold:Math.ceil(100*goldMul(St)*f),holz:Math.ceil((6+St*.8)*f)};if(St>=8)b.stein=Math.ceil((4+St*.5)*f);if(St>=15)b.eisen=Math.ceil((2+St*.3)*f);
+ for(const k in b)L.res[k]+=b[k];S.ewig.stats.gold+=b.gold;if(erst)L.truheRekord=St;
+ if(RT.live)toast(`Stufe ${St} gehalten${erst?' – erstmals!':'!'} `+Object.keys(b).map(k=>`+${fmt(b[k])} ${({gold:'Gold',holz:'Holz',stein:'Stein',eisen:'Eisen'})[k]}`).join(' · '),1)}
 function neueStufe(n){const L=S.lauf,alt=burgMax(),q=L.burg/alt;L.stufe=Math.max(1,n);L.burg=q*burgMax();L.timer=0;
  if(L.stufe>L.hoechste){L.hoechste=L.stufe;if(L.stufe%10==0)logEintrag(`Neue Höchststufe: ${L.stufe}`,RT.simZeit)}
  if(RT.boss&&!RT.boss.tot){RT.boss.tot=true}RT.boss=null;
