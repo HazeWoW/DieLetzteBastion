@@ -1,6 +1,6 @@
 // Die letzte Bastion – Oberfläche
 'use strict';
-const UI={tab:null,sek:2,turm:null,bau:null,abriss:null,verw:false,reset:0,letzt:0};
+const UI={zw:false,log:false,tab:null,sek:2,turm:null,bau:null,abriss:null,verw:false,reset:0,letzt:0};
 const $=id=>document.getElementById(id);
 
 // ---------- Hilfen ----------
@@ -49,7 +49,7 @@ function burgAnzeige(){const L=S.lauf,bm=burgMax(),now=Date.now();RT.bv=RT.bv||[
  el.innerHTML=`${ICO.burg}<span class="bl">Burg</span><div class="bb"><i style="width:${Math.max(0,L.burg/bm*100)}%"></i><em>${txt}</em></div><span class="sw ${sp<.3?'rot':''}">${bresche?'Bresche: '+SEK[L.abschnitte.findIndex(a=>a.bresche)].kurz:'Schwächste: '+SEK[sw].kurz+' '+Math.round(sp*100)+' %'}</span>`}
 
 // ---------- Blatt ----------
-function tabOeffnen(t,sek){if(UI.tab===t&&sek===undefined){blattZu();return}UI.tab=t;UI.turm=null;UI.bau=null;UI.verw=false;UI.abriss=null;if(sek!==undefined)UI.sek=sek;
+function tabOeffnen(t,sek){if(UI.tab===t&&sek===undefined){blattZu();return}UI.tab=t;UI.turm=null;UI.bau=null;UI.verw=false;UI.zw=false;UI.log=false;UI.abriss=null;if(sek!==undefined)UI.sek=sek;
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('an',b.dataset.t===t));$('blatt').classList.add('offen');$('inhalt').scrollTop=0;blattRender(true);setTimeout(kameraZiel,30);setTimeout(kameraZiel,320)}
 function blattZu(){UI.tab=null;$('blatt').classList.remove('offen');document.querySelectorAll('#nav button').forEach(b=>b.classList.remove('an'));setTimeout(kameraZiel,10)}
 function blattRender(force){if(!UI.tab)return;if(!force&&(UI.verw||UI.tab=='mehr'))return;const el=$('inhalt'),st=el.scrollTop;
@@ -57,10 +57,10 @@ function blattRender(force){if(!UI.tab)return;if(!force&&(UI.verw||UI.tab=='mehr
  const hb=$('heldbild');if(hb)miniBild(hb,()=>heroFig(0),.62);
  el.querySelectorAll('canvas[data-turm]').forEach(c=>{const typ=c.dataset.turm;miniBild(c,()=>TURM_ZEICHNUNG[typ](0,RT.t),typ=='banner'?.85:1.05)})}
 
-function mauerHtml(){const L=S.lauf;
+function mauerHtml(){const L=S.lauf;if(UI.zw)return zielHtml();
  if(UI.bau)return bauHtml();if(UI.turm)return turmHtml();
  const i=UI.sek,a=L.abschnitte[i],s=SEK[i],mx=secMax(i),mi=matIndex(a.lvl),hi=hauptIndex(a.lvl);
- let h=`<div class="chips">${SEK.map((x,j)=>`<button data-a="sek" data-i="${j}" class="${j==i?'an':''}">${x.kurz}${balken(L.abschnitte[j].hp/secMax(j),'mini')}</button>`).join('')}</div>`;
+ let h=`<button class="klein zwk" data-a="zw">🎯 Zielwahl · ${S.lauf.ziel.liste.filter(t=>S.lauf.ziel.an[t]).length} aktiv</button><div class="chips">${SEK.map((x,j)=>`<button data-a="sek" data-i="${j}" class="${j==i?'an':''}">${x.kurz}${balken(L.abschnitte[j].hp/secMax(j),'mini')}</button>`).join('')}</div>`;
  h+=`<h2>${s.name}</h2><p class="sub">${MAT[mi][1]} · Ausbau ${a.lvl}</p>`;
  h+=`<div class="zeile"><span>Haltbarkeit</span><b class="${a.hp<mx*.3?'rot':''}">${fmt(a.hp)} von ${fmt(mx)}</b></div>${balken(a.hp/mx,'dick')}`;
  h+=`<p class="sub">Repariert sich: ${fmt(mx*C('reparatur')/100*(1+.3*fl('maurer')))} pro Minute</p><hr>`;
@@ -70,7 +70,7 @@ function mauerHtml(){const L=S.lauf;
  h+=`<button class="gross ${leisten(c)?'':'zu'}" data-a="mauerUp" data-i="${i}">Ausbau ${nl}: ${matIndex(nl)!=mi?MAT[matIndex(nl)][1]:ausbauName(nl)}<small>+${fmt(neu-mx)} Haltbarkeit · ${kostenHtml(c)}</small></button>`;
  h+=`<h3>Türme auf diesem Abschnitt</h3><div class="karten">`;
  const frei=slotsFrei(i);
- L.tuerme[i].forEach((t,sl)=>{if(t){const er=erfahrung(t);h+=`<button class="karte" data-a="turm" data-i="${i}" data-s="${sl}"><canvas data-turm="${t.typ}"></canvas><b>${TURM[t.typ].name}</b><small>Stufe ${t.lvl} · Erf. ${er.stufe}</small>${balken(er.anteil,'duenn voll')}</button>`}
+ L.tuerme[i].forEach((t,sl)=>{if(t){const er=erfahrung(t);h+=`<button class="karte" data-a="turm" data-i="${i}" data-s="${sl}"><canvas data-turm="${t.typ}"></canvas><b>${TURM[t.typ].name}</b><small>Erfahrung ${er.stufe}${t.zw?' · 🎯':''}</small>${balken(er.anteil,'duenn voll')}</button>`}
   else if(sl<frei)h+=`<button class="karte leer" data-a="bauen" data-i="${i}" data-s="${sl}"><span class="plus">+</span><b>Frei</b><small>Turm bauen</small></button>`;
   else h+=`<div class="karte gesperrt"><span class="plus">🔒</span><b>Gesperrt</b><small>Forschung: Turmplätze</small></div>`});
  return h+'</div>'}
@@ -78,21 +78,25 @@ function bauHtml(){const[i,sl]=UI.bau;let h=`<button class="zurueck" data-a="zur
  for(const typ of TURM_REIHE){const d=TURM[typ],c=turmBauKosten(typ),frei=S.lauf.hoechste>=d.ab;
   h+=`<div class="eintrag ${frei?'':'grau'}"><canvas data-turm="${typ}" class="ic"></canvas><div><b>${d.name}</b><small>${d.text}</small>${frei?`<small>${kostenHtml(c)}</small>`:`<small>Freigeschaltet ab Stufe ${d.ab}</small>`}</div>${frei?`<button class="${leisten(c)?'':'zu'}" data-a="bau" data-typ="${typ}">Bauen</button>`:''}</div>`}
  return h}
-function turmHtml(){const[i,sl]=UI.turm,t=S.lauf.tuerme[i][sl];if(!t){UI.turm=null;return mauerHtml()}const d=TURM[t.typ],c=turmUpKosten(t);
- let h=`<button class="zurueck" data-a="zurueck">‹ ${SEK[i].name}</button><div class="kopfzeile"><canvas data-turm="${t.typ}" class="ic gr"></canvas><div><h2>${d.name}</h2><p class="sub">Stufe ${t.lvl} · ${d.text}</p></div></div>`;
+function turmHtml(){const[i,sl]=UI.turm,t=S.lauf.tuerme[i][sl];if(!t){UI.turm=null;return mauerHtml()}const d=TURM[t.typ],er=erfahrung(t);
+ let h=`<button class="zurueck" data-a="zurueck">‹ ${SEK[i].name}</button><div class="kopfzeile"><canvas data-turm="${t.typ}" class="ic gr"></canvas><div><h2>${d.name}</h2><p class="sub">Erfahrung ${er.stufe} · ${d.text}</p></div></div>`;
+ h+=`<div class="zeile"><span>Erfahrung ${er.stufe}</span><span class="sub">${fmt(t.xp)} / ${fmt(turmBedarf(t.erf))}</span></div>${balken(er.anteil)}<p class="sub">${er.rest!=null?`noch ca. ${fmt(er.rest)} Kills bis Erfahrung ${er.stufe+1}`:'Sammelt Erfahrung im Kampf'} · je Stufe +${C('turmErfBonus').toLocaleString('de-DE')} %</p>`;
  if(t.typ=='banner')h+=`<div class="zeile"><span>Stärkt Türme hier und nebenan</span><b>+${pz(bannerBuff(t))}</b></div>`;
  else{h+=`<div class="zeile"><span>Schaden</span><b>${nf(turmDmg(t,i))}</b></div><div class="zeile"><span>Schüsse pro Sekunde</span><b>${(1/turmIv(t)).toLocaleString('de-DE',{maximumFractionDigits:2})}</b></div>`;
-  if(d.rw)h+=`<div class="zeile"><span>Reichweite</span><b>${Math.round(turmRw(t))}</b></div>`;if(bannerMul(i)>1)h+=`<div class="zeile"><span>Banner-Bonus</span><b>+${pz(bannerMul(i)-1)}</b></div>`}
- {const er=erfahrung(t);h+=`<div class="zeile"><span>Erfahrung ${er.stufe}</span><b>+${pz(t.lern,3)}</b></div>${balken(er.anteil)}<p class="sub">${er.rest!=null?`noch ca. ${fmt(er.rest)} Kills bis Erfahrung ${er.stufe+1}`:`Erfahrung ${er.stufe+1} bei +${pz((er.stufe+1)*C('lernStufe')/100,1)}`}</p>`}h+=`<div class="zeile"><span>Besiegte Gegner</span><b>${fmt(t.kills)}</b></div>`;
- h+=`<p class="sub">${t.typ=='banner'?'Lernt aus dem Schaden, den die gestärkten Türme austeilen.':'Lernt mit jedem Treffer – je größer sein Anteil am Kill, desto mehr.'}</p>`;
- h+=`<button class="gross ${leisten(c)?'':'zu'}" data-a="turmUp">Stufe ${t.lvl+1}<small>${t.typ=='banner'?'+2,5 % Stärkung':'+22 % Schaden'} · ${kostenHtml(c)}</small></button>`;
- h+=`<button class="klein" data-a="abriss">${UI.abriss?'Wirklich abreißen? Nochmal tippen':'Abreißen (50 % der Baukosten zurück)'}</button>`;return h}
-
+  if(d.rw)h+=`<div class="zeile"><span>Reichweite</span><b>${Math.round(turmRw(t))}</b></div>`;if(bannerMul(i)>1)h+=`<div class="zeile"><span>Banner-Bonus</span><b>+${pz(bannerMul(i)-1)}</b></div>`;if(fl('f_'+t.typ))h+=`<div class="zeile"><span>Forschung</span><b>+${fl('f_'+t.typ)*5} %</b></div>`}
+ h+=`<div class="zeile"><span>Besiegte Gegner</span><b>${fmt(t.kills)}</b></div>`;
+ h+=`<p class="sub">${t.typ=='banner'?'Lernt aus dem Schaden, den die gestärkten Türme austeilen.':'Wird nur im Kampf stärker – je größer sein Anteil am Kill, desto mehr Erfahrung.'}</p>`;
+ if(d.dmg&&t.typ!='kessel')h+=`<label class="schalter"><input type="checkbox" data-a="turmzw" ${t.zw?'checked':''}> Folgt der Zielwahl</label>`;
+ h+=`<button class="klein" data-a="abriss">${UI.abriss?'Wirklich abreißen? Erfahrung geht verloren – nochmal tippen':'Abreißen (50 % der Baukosten zurück)'}</button>`;return h}
+function zielHtml(){const Z=S.lauf.ziel;let h=`<button class="zurueck" data-a="zwzu">‹ Mauer</button><h2>Zielwahl</h2><p class="sub">Türme mit „Folgt der Zielwahl“ und der Waldläufer schießen zuerst auf die oberste aktive Gegnerart in Reichweite. Sonst auf den Gegner, der der Mauer am nächsten ist.</p><p class="sub">Tipp: Einen Gegner im Bild antippen setzt den Fokus für alle Schützen.</p>`;
+ Z.liste.forEach((typ,n)=>{h+=`<div class="eintrag"><label class="schalter voll"><input type="checkbox" data-a="zwan" data-k="${typ}" ${Z.an[typ]?'checked':''}> <b>${n+1}. ${typ=='boss'?'Bosse':GEGNER[typ].name}</b></label><button data-a="zwhoch" data-i="${n}" class="${n?'':'zu'}">▲</button><button data-a="zwrunter" data-i="${n}" class="${n<Z.liste.length-1?'':'zu'}">▼</button></div>`});
+ const n=S.lauf.tuerme.flat().filter(t=>t&&t.zw).length;h+=`<p class="sub">${n} Türme folgen der Zielwahl${S.lauf.held.zw?', der Waldläufer auch':''}.</p>`;return h}
 function heldHtml(){const H=S.lauf.held;let h=`<div class="kopfzeile"><canvas id="heldbild" class="ic gr"></canvas><div><h2>Waldläufer</h2><p class="sub">Stufe ${H.lvl}</p></div></div>`;
  h+=`<div class="zeile"><span>Erfahrung</span><span class="sub">${fmt(H.ep)} / ${fmt(heldEPBedarf(H.lvl))}</span></div>${balken(H.ep/heldEPBedarf(H.lvl))}`;
  h+=`<div class="werte"><div><small>Schaden</small><b>${nf(heldDmg())}</b></div><div><small>Schüsse/s</small><b>${(1/heldIv()).toLocaleString('de-DE',{maximumFractionDigits:2})}</b></div><div><small>Krit</small><b>${pz(heldKrit())}</b></div><div><small>Krit-Schaden</small><b>${Math.round(heldKritMul()*100)} %</b></div></div><div class="zeile"><span>Reichweite</span><b>${Math.round(heldRw())}</b></div>`;
  h+=`<h3>Attribute ${H.punkte?`<span class="rot">· ${H.punkte} Punkte frei</span>`:''}</h3>`;
  for(const[k,n,t]of[['kraft','Kraft','+3 % Schaden'],['geschick','Geschick','+2 % Schusstempo'],['auge','Adlerblick','+0,5 % Krit']])h+=`<div class="eintrag"><div><b>${n} ${H.attr[k]}</b><small>${t} je Punkt</small></div>${H.punkte?`<button data-a="attr" data-k="${k}">+</button>`:''}</div>`;
+ h+=`<label class="schalter"><input type="checkbox" data-a="heldzw" ${H.zw?'checked':''}> Folgt der Zielwahl</label>`;
  h+=`<label class="schalter"><input type="checkbox" data-a="autoattr" ${H.auto?'checked':''}> Punkte automatisch verteilen</label>`;
  h+=`<h3>Fertigkeiten</h3><p class="sub">Steigen durch Benutzen. Aktive Fertigkeiten wirkt der Held selbst.</p>`;
  for(const k of SKILL_REIHE){const s=SKILLS[k],x=H.skills[k],frei=H.lvl>=s.ab;h+=`<div class="eintrag ${frei?'':'grau'}"><div class="voll"><div class="zeile"><b>${s.name} ${frei?x.l:''}</b><span class="sub">${frei?(s.cd?`alle ${s.cd} s`:'dauerhaft'):`ab Heldenstufe ${s.ab}`}</span></div><small>${s.text(x.l)} · ${s.wie}</small>${frei?balken(x.xp/skillBedarf(x.l),'duenn'):''}</div></div>`}
@@ -112,7 +116,7 @@ function lagerHtml(){const L=S.lauf,st=S.ewig.stats;let h='<h2>Lager</h2><div cl
  h+=z('Höchste Stufe',L.hoechste)+z('Gegner besiegt',fmt(sumKills()))+z('Champions besiegt',fmt(st.champions))+z('Bosse besiegt',fmt(st.bosse))+z('Niederlagen',fmt(st.niederlagen))+z('Gold erbeutet',fmt(st.gold))+z('Spielzeit',fz(st.spielzeit));
  for(const k in GEGNER)if(st.kills[k])h+=z('· '+GEGNER[k].name,fmt(st.kills[k]));return h}
 
-function mehrHtml(){if(UI.verw)return verwHtml();let h='<h2>Mehr</h2><h3>Protokoll</h3><div class="log">'+S.log.map(l=>`<div><small>${new Date(l.t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small> ${l.x}</div>`).join('')+'</div>';
+function mehrHtml(){if(UI.verw)return verwHtml();if(UI.log)return `<button class="zurueck" data-a="logzu">‹ Mehr</button><h2>Protokoll</h2><div class="log">`+S.log.map(l=>`<div><small>${new Date(l.t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small> ${l.x}</div>`).join('')+'</div>';let h=`<h2>Mehr</h2><button class="gross" data-a="log">Protokoll<small>${S.log.length} Einträge · zuletzt: ${S.log[0]?S.log[0].x.slice(0,40):'–'}</small></button>`;
  h+=`<h3>Spielstand</h3><button class="gross" data-a="export">Spielstand sichern<small>Code kopieren und aufbewahren</small></button><button class="gross" data-a="import">Spielstand laden<small>Gesicherten Code einfügen</small></button>`;
  h+=`<button class="gross" data-a="verw">Verwaltung<small>Alle Spielwerte einstellen</small></button>`;
  h+=`<button class="klein" data-a="reset">${['Neu beginnen','Wirklich alles löschen? Nochmal tippen','Letzte Warnung – nochmal tippen'][UI.reset]}</button>`;
@@ -131,7 +135,14 @@ function klick(e){const b=e.target.closest('[data-a]');if(!b)return;const a=b.da
  case'bauen':UI.bau=[i,sl];break;
  case'bau':if(akt_bauen(UI.bau[0],UI.bau[1],b.dataset.typ)){UI.turm=UI.bau;UI.bau=null}else toast('Nicht genug Rohstoffe');break;
  case'zurueck':UI.turm=null;UI.bau=null;break;
- case'turmUp':if(!akt_turmUp(...UI.turm))toast('Nicht genug Rohstoffe');break;
+ case'zw':UI.zw=true;$('inhalt').scrollTop=0;break;
+ case'zwzu':UI.zw=false;break;
+ case'zwan':S.lauf.ziel.an[b.dataset.k]=b.checked;break;
+ case'zwhoch':case'zwrunter':{const L=S.lauf.ziel.liste,j=a=='zwhoch'?i-1:i+1;if(j>=0&&j<L.length){[L[i],L[j]]=[L[j],L[i]]}}break;
+ case'turmzw':{const t=S.lauf.tuerme[UI.turm[0]][UI.turm[1]];if(t)t.zw=b.checked}break;
+ case'heldzw':S.lauf.held.zw=b.checked;break;
+ case'log':UI.log=true;$('inhalt').scrollTop=0;break;
+ case'logzu':UI.log=false;break;
  case'abriss':if(UI.abriss){akt_abreissen(...UI.turm);UI.turm=null;UI.abriss=null}else UI.abriss=1;break;
  case'attr':{const H=S.lauf.held;if(H.punkte>0){H.attr[b.dataset.k]++;H.punkte--}}break;
  case'autoattr':S.lauf.held.auto=b.checked;if(b.checked)autoVerteilen();break;

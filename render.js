@@ -8,7 +8,7 @@ function weltLicht(px,py,pr,i){V.lichter.push([px/V.k,py/V.k+WY0,pr/V.k,i])}
 function groesse(){const f=document.getElementById('feld');V.cw=f.clientWidth;V.ch=f.clientHeight;V.dpr=Math.min(window.devicePixelRatio||1,2);V.s=V.cw/390;V.k=V.s*V.dpr;
  V.cv.width=Math.round(V.cw*V.dpr);V.cv.height=Math.round(V.ch*V.dpr);V.cv.style.width=V.cw+'px';V.cv.style.height=V.ch+'px';RT.dirty=true;kameraZiel();V.cam=V.camZiel}
 function kameraZiel(){const offen=document.getElementById('blatt').classList.contains('offen');const bh=offen?document.getElementById('blatt').offsetHeight:0;
- let c=offen?700-(V.ch-bh-4)/V.s:Math.max(700-V.ch/V.s,Math.min(778-V.ch/V.s,60));c=Math.max(WY0,Math.min(WY1-V.ch/V.s,c));if(!offen)c=Math.max(WY0,c);V.camZiel=c}
+ let c=offen?712-(V.ch-bh-4)/V.s:Math.max(722-V.ch/V.s,Math.min(778-V.ch/V.s,60));c=Math.max(WY0,Math.min(WY1-V.ch/V.s,c));if(!offen)c=Math.max(WY0,c);V.camZiel=c}
 
 function sektionsSig(){return S.lauf.abschnitte.map((a,i)=>matIndex(a.lvl)+(a.hp<secMax(i)*.25?'b':'')).join()+'|'+S.lauf.tuerme.map(r=>r.map(t=>t?t.typ:'-').join()).join()+'|'+NIGHT}
 
@@ -110,6 +110,7 @@ function zeichnen(t){
  if(V.dyn2.length){c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='lighter';for(const[x,y,r,i]of V.dyn2.slice(0,30)){const a=c.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,`rgba(255,150,60,${.4*i})`);a.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=a;c.fillRect(x-r,y-r,2*r,2*r)}c.globalCompositeOperation='source-over'}
  // Balken
  c.setTransform(k,0,0,k,0,-V.cam*k);glowSink=null;
+ if(RT.fokus&&!RT.fokus.tot){const e=RT.fokus,h=hoehe(e),w=Math.max(18,(e.typ=='boss'?60*BOSSE[e.bnr].k:GEGNER[e.typ].breit)*tiefenK(e.y)*.6),p=1+Math.sin(t*6)*.08;g.strokeStyle='#e0301a';g.lineWidth=2.2;g.beginPath();g.ellipse(e.x,e.y,w*p,w*.32*p,0,0,7);g.stroke();const y=e.y-h-(e.typ=='boss'?4:20);P([[e.x,y+9],[e.x-6,y],[e.x+6,y]],'#e0301a',1.2)}else RT.fokus=null;
  for(const e of RT.gegner){if(e.tot||e.typ=='boss')continue;const h=hoehe(e),w=e.typ=='champion'?40:Math.max(14,GEGNER[e.typ].breit*tiefenK(e.y)*.8);hpBar(e.x,e.y-h-6,w,e.hp/e.max,e.typ=='champion'?'#d08a1e':'#a52a17');if(e.typ=='champion')T('Champion',e.x,e.y-h-10,12,NIGHT?'#f0d9a0':'#2a1508','center')}
  S.lauf.abschnitte.forEach((a,i)=>{const s=SEK[i],x=Math.max(6,s.x+8),w=Math.min(384,s.x+s.w-8)-x,p=a.hp/secMax(i),y=680;g.fillStyle='rgba(16,9,4,.92)';g.fillRect(x-1.5,y-1.5,w+3,10);g.fillStyle='#463420';g.fillRect(x,y,w,7);g.fillStyle=p<.3?'#d0401a':'#b8953f';g.fillRect(x,y,w*p,7);if(a.bresche&&Math.sin(t*8)>-.3){const cx=x+w/2;P([[cx,y-22],[cx-10,y-5],[cx+10,y-5]],'#c0301a',1.4);T('!',cx,y-8,13,'#fff2d0','center')}});
 }
