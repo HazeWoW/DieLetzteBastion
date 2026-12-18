@@ -97,20 +97,36 @@ function zeichnen(t){
  at(HELD_X,HELD_Y,1,()=>heroFig(RT.heldRec>0?1:0));
  // Fackeln
  FACKELN.forEach(([x,y],i)=>{at(x,y+1,1,()=>flame(.65,t*1.1+i*1.7))});at(195,742,1.25,()=>flame(1.3,t+3));
- // Geschosse
- for(const p of RT.geschosse){const q=Math.min(1,p.t/p.d),x=p.x0+(p.x1-p.x0)*q;let y=p.y0+(p.y1-p.y0)*q;
-  if(p.art=='stein'||p.art=='fels'){y-=Math.sin(q*Math.PI)*(p.art=='fels'?90:60);E(x,y,p.art=='fels'?4:3.4,p.art=='fels'?3.6:3,'#8d8573',.7)}
-  else if(p.art=='feuer'){g.fillStyle='rgba(226,102,26,.5)';for(let i=1;i<5;i++){const qq=Math.max(0,q-i*.05);g.beginPath();g.arc(p.x0+(p.x1-p.x0)*qq,p.y0+(p.y1-p.y0)*qq,3-i*.5,0,7);g.fill()}E(x,y,3.4,3.4,'#ffd56a',.6);gl0(x,y,50,.6)}
-  else{const a=Math.atan2(p.y1-p.y0,p.x1-p.x0),l=p.art=='bolzen'?20:14,cx=Math.cos(a)*l,cy=Math.sin(a)*l;L(x-cx,y-cy,x,y,INK,p.art=='bolzen'?2.6:2);L(x-cx,y-cy,x,y,p.art=='bolzen'?'#b5afa4':'#f1e2b6',p.art=='bolzen'?1.4:1)}}
  for(const f of RT.fx){if(f.art=='oel'){const a=f.t/.5;g.fillStyle=`rgba(240,138,42,${.55*a})`;for(let i=0;i<6;i++){g.beginPath();g.arc(f.x+(i-2.5)*9,f.y-4-Math.sin(i)*3,6*(1.5-a)+2,0,7);g.fill()}gl0(f.x,f.y,60,.5*a)}}
  // Funken
  if(NIGHT||V.berg>.5){g.fillStyle='rgba(255,170,80,.85)';for(let i=0;i<34;i++){const p=(t*.04+i*.0731)%1,x=(i*97.3+Math.sin(t*.5+i)*14)%390,y=620-p*480;g.beginPath();g.arc(x,y,.6+((i*13)%5)/6,0,7);g.fill()}}
  // Licht
  c.setTransform(1,0,0,1,0,0);c.drawImage(V.lagen.licht,0,oy);
  if(V.dyn.length){c.globalCompositeOperation='lighter';const f=NIGHT?.32:.16;for(const[x,y,r,i]of V.dyn.slice(0,40)){const a=c.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,`rgba(255,140,50,${f*i})`);a.addColorStop(.45,`rgba(200,80,20,${f*i*.35})`);a.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=a;c.fillRect(x-r,y-r,2*r,2*r)}c.globalCompositeOperation='source-over'}
+ // Geschosse (über dem Dunkel)
+ c.setTransform(k,0,0,k,0,-V.cam*k);glowSink=(x,y,r,i)=>V.dyn2.push([x,y,r,i]);V.dyn2=[];
+ for(const p of RT.geschosse){if(p.e&&!p.e.tot){p.x1=p.e.x;p.y1=p.e.y-hoehe(p.e)*.5}geschossZeichnen(p)}
+ for(const f of RT.fx)if(f.art=='treffer')trefferZeichnen(f);
+ if(V.dyn2.length){c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='lighter';for(const[x,y,r,i]of V.dyn2.slice(0,30)){const a=c.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,`rgba(255,150,60,${.4*i})`);a.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=a;c.fillRect(x-r,y-r,2*r,2*r)}c.globalCompositeOperation='source-over'}
  // Balken
  c.setTransform(k,0,0,k,0,-V.cam*k);glowSink=null;
  for(const e of RT.gegner){if(e.tot||e.typ=='boss')continue;const h=hoehe(e),w=e.typ=='champion'?40:Math.max(14,GEGNER[e.typ].breit*tiefenK(e.y)*.8);hpBar(e.x,e.y-h-6,w,e.hp/e.max,e.typ=='champion'?'#d08a1e':'#a52a17');if(e.typ=='champion')T('Champion',e.x,e.y-h-10,12,NIGHT?'#f0d9a0':'#2a1508','center')}
- S.lauf.abschnitte.forEach((a,i)=>{const s=SEK[i],x=Math.max(6,s.x+8),w=Math.min(384,s.x+s.w-8)-x,p=a.hp/secMax(i),y=682;g.fillStyle='rgba(16,9,4,.9)';g.fillRect(x-1.5,y-1.5,w+3,8);g.fillStyle='#463420';g.fillRect(x,y,w,5);g.fillStyle=p<.3?'#c0461c':'#a98a3c';g.fillRect(x,y,w*p,5)});
+ S.lauf.abschnitte.forEach((a,i)=>{const s=SEK[i],x=Math.max(6,s.x+8),w=Math.min(384,s.x+s.w-8)-x,p=a.hp/secMax(i),y=680;g.fillStyle='rgba(16,9,4,.92)';g.fillRect(x-1.5,y-1.5,w+3,10);g.fillStyle='#463420';g.fillRect(x,y,w,7);g.fillStyle=p<.3?'#d0401a':'#b8953f';g.fillRect(x,y,w*p,7);if(a.bresche&&Math.sin(t*8)>-.3){const cx=x+w/2;P([[cx,y-22],[cx-10,y-5],[cx+10,y-5]],'#c0301a',1.4);T('!',cx,y-8,13,'#fff2d0','center')}});
 }
 function miniBild(cv,fn,s=1,dy=0){const x=cv.getContext('2d'),d=Math.min(window.devicePixelRatio||1,2);cv.width=cv.clientWidth*d||60*d;cv.height=cv.clientHeight*d||54*d;x.setTransform(d,0,0,d,0,0);x.lineJoin=x.lineCap='round';const og=g,ogs=glowSink,oj=JIT;g=x;glowSink=null;JIT=0;at(cv.width/d/2,cv.height/d-6+dy,s,fn);g=og;glowSink=ogs;JIT=oj}
+
+function geschossZeichnen(p){const q=Math.min(1,p.t/p.d),dx=p.x1-p.x0,dy=p.y1-p.y0,dist=Math.hypot(dx,dy);
+ const bogen=p.art=='stein'||p.art=='feuer'?dist*.28:p.art=='fels'?90:dist*.08;
+ const pos=u=>[p.x0+dx*u,p.y0+dy*u-Math.sin(u*Math.PI)*bogen];
+ const[x,y]=pos(q),[xa,ya]=pos(Math.max(0,q-.04)),a=Math.atan2(y-ya,x-xa);
+ if(p.art=='pfeil'||p.art=='bolzen'){const l=p.art=='bolzen'?30:22,w=p.art=='bolzen'?3.6:2.6;
+  // Spur
+  g.beginPath();for(let i=0;i<=6;i++){const[u,v]=pos(Math.max(0,q-.05-i*.03));i?g.lineTo(u,v):g.moveTo(u,v)}g.strokeStyle='rgba(255,236,190,.35)';g.lineWidth=w*.8;g.stroke();
+  g.save();g.translate(x,y);g.rotate(a);L(-l,0,0,0,INK,w+1.2);L(-l,0,-3,0,p.art=='bolzen'?'#8f8a82':'#c9a46a',w*.55);
+  P([[2,0],[-5,-w*1.2],[-4,0],[-5,w*1.2]],'#e8e2d0',.8);P([[-l,0],[-l-5,-w*1.3],[-l+5,0]],'#a8301c',.6);P([[-l,0],[-l-5,w*1.3],[-l+5,0]],'#f0e6c8',.6);g.restore()}
+ else if(p.art=='stein'||p.art=='fels'){for(let i=1;i<5;i++){const[u,v]=pos(Math.max(0,q-i*.035));E(u,v,4.5-i*.6,4-i*.6,`rgba(60,48,36,${.45-i*.08})`,0)}const r=p.art=='fels'?6:5;E(x,y,r,r*.9,'#9a9080',1.4);E(x-1.5,y-1.5,r*.35,r*.3,'#c9c0ae',0)}
+ else if(p.art=='feuer'){for(let i=1;i<7;i++){const[u,v]=pos(Math.max(0,q-i*.03));g.fillStyle=`rgba(240,110,30,${.5-i*.06})`;g.beginPath();g.arc(u,v,5-i*.5,0,7);g.fill()}E(x,y,5,5,'#ffcf5a',1);E(x,y,2.4,2.4,'#fff4c0',0);gl0(x,y,60,.7)}}
+function trefferZeichnen(f){const q=1-f.t/.35;
+ if(f.a=='stein'||f.a=='fels'){g.strokeStyle=`rgba(90,70,45,${.7*(1-q)})`;g.lineWidth=2;g.beginPath();g.ellipse(f.x,f.y,6+q*18,3+q*8,0,0,7);g.stroke();for(let i=0;i<5;i++){const w=i*1.26;E(f.x+Math.cos(w)*q*14,f.y-Math.sin(w)*q*10-q*6,2,2,`rgba(120,100,70,${1-q})`,0)}}
+ else if(f.a=='feuer'){g.fillStyle=`rgba(255,140,40,${.8*(1-q)})`;g.beginPath();g.arc(f.x,f.y,4+q*16,0,7);g.fill();gl0(f.x,f.y,50,1-q)}
+ else{g.strokeStyle=`rgba(255,240,200,${1-q})`;g.lineWidth=1.6;for(let i=0;i<4;i++){const w=i*1.57+.7,r0=2+q*3,r1=5+q*8;g.beginPath();g.moveTo(f.x+Math.cos(w)*r0,f.y+Math.sin(w)*r0);g.lineTo(f.x+Math.cos(w)*r1,f.y+Math.sin(w)*r1);g.stroke()}}}

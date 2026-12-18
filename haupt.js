@@ -22,7 +22,7 @@ function schleife(ts){requestAnimationFrame(schleife);if(rechnet)return;
  let dt=(ts-letzteZeit)/1000;letzteZeit=ts;if(dt>3){S.zeit=Date.now()-dt*1000;aufholen();return}dt=Math.min(dt,.1);
  const now=Date.now();schritt(dt,now);S.zeit=now;RT.t+=dt;
  // Effekte altern
- for(const p of RT.geschosse)p.t+=dt;RT.geschosse=RT.geschosse.filter(p=>p.t<p.d);
+ for(const p of RT.geschosse){p.t+=dt;if(p.t>=p.d&&!p.fertig){p.fertig=1;RT.fx.push({art:'treffer',a:p.art,x:p.x1,y:p.y1,t:.35})}}RT.geschosse=RT.geschosse.filter(p=>p.t<p.d);
  for(const f of RT.fx)f.t-=dt;RT.fx=RT.fx.filter(f=>f.t>0);for(const d of RT.tote)d.t-=dt;RT.tote=RT.tote.filter(d=>d.t>0);
  if(RT.nacht!==NIGHT){NIGHT=RT.nacht;RT.dirty=true;toast(NIGHT?'Die Nacht bricht an – es wird ruhiger':'Der Tag beginnt – die Belagerung zieht an',1)}
  if(ts-letzteFrame>=1000/C('bildrate')-4){letzteFrame=ts;zeichnen(RT.t)}
