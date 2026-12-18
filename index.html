@@ -29,6 +29,11 @@ body{font-family:Palatino,'Palatino Linotype','Book Antiqua',Georgia,serif;color
 #k-burg .sw{font-size:12.5px;white-space:nowrap}#k-burg.alarm .bb i{background:#b02a14;animation:blink 1s infinite}#k-burg.alarm .bl{color:#7c2417}
 @keyframes blink{50%{opacity:.45}}
 .schalter.voll{flex:1;margin:0}.zwk{margin:6px 34px 0 0;width:auto!important;text-align:left}
+.tabs{display:flex;gap:4px;margin:8px 34px 8px 0}.tabs button{flex:1;font:inherit;font-weight:700;font-size:14px;border:1px solid #2b190b;background:rgba(240,222,175,.35);padding:6px 2px;color:#2b190b}.tabs button.an{background:#7c2417;color:#f3e3b8}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.slot{font:inherit;border:1.4px solid rgba(43,25,11,.5);background:rgba(240,222,175,.4);padding:4px 2px;text-align:center;color:#2b190b;min-height:44px;display:flex;flex-direction:column;justify-content:center}.slot small{font-size:11px;color:#5d3f1f}.slot span{font-size:11.5px;font-weight:700}.slot.zu{opacity:.45}
+.teil{border:1.6px solid;background:rgba(240,222,175,.45);padding:6px 8px;margin:6px 0}.teil small{display:block;font-size:12px;color:#5d3f1f}.teil .hw{font-weight:700;font-size:14px;margin-top:3px}.teil .zw{font-size:13px}.seltag{font-size:12px;font-weight:700}.plus{color:#7c2417}
+button.mini{font:inherit;font-size:13px;font-weight:700;background:#7c2417;color:#f3e3b8;border:1px solid #2b190b;padding:4px 10px;margin-top:5px}
+.gruen{color:#3d7a2a}.gelb{color:#a8700b}.grau{opacity:.55}
 .bal.voll{width:100%;align-self:stretch;margin:3px 4px 0}
 #feld{position:relative;flex:1;overflow:hidden;margin:-8px 0}
 #cv{position:absolute;left:0;top:0}
@@ -99,6 +104,6 @@ textarea{width:100%;height:120px;font-family:monospace;font-size:11px;background
 </div>
 <div id="modal"></div>
 <div id="rechnen">Die Zeit deiner Abwesenheit wird nachgerechnet …<div class="bal"><i></i></div></div>
-<script src="grafik.js"></script><script src="spiel.js"></script><script src="render.js"></script><script src="ui.js"></script><script src="haupt.js"></script>
+<script src="grafik.js"></script><script src="spiel.js"></script><script src="ausruestung.js"></script><script src="render.js"></script><script src="ui.js"></script><script src="haupt.js"></script>
 <script>document.querySelectorAll('#nav button').forEach(b=>{b.querySelector('svg').outerHTML=ICO[{mauer:'mauer',held:'held',forschung:'forsch',lager:'lager',mehr:'mehr'}[b.dataset.t]]})</script>
 </body></html>

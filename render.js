@@ -94,7 +94,7 @@ function zeichnen(t){
  // Verteidiger
  const rec={};for(const f of RT.fx)if(f.art=='rec')rec[f.si+'_'+f.sl]=f.t/.3;
  S.lauf.tuerme.forEach((r,si)=>{const n=slotsFrei(si);r.forEach((tu,sl)=>{const x=SEK[si].slots[sl],y=SEK[si].dy;if(tu){at(x,y,.92,()=>TURM_ZEICHNUNG[tu.typ](rec[si+'_'+sl]||0,t+si+sl))}else if(sl<n){g.globalAlpha=.55;E(x,y-1,7,2.4,'rgba(255,230,170,.25)',.6);g.globalAlpha=1}})});
- at(HELD_X,HELD_Y,1,()=>heroFig(RT.heldRec>0?1:0));
+ if(!heldWeg())at(HELD_X,HELD_Y,1,()=>heroFig(RT.heldRec>0?1:0,heldFarben()));else{L(HELD_X,HELD_Y,HELD_X,HELD_Y-34,INK,2);P([[HELD_X,HELD_Y-34],[HELD_X+16,HELD_Y-30],[HELD_X,HELD_Y-25]],'#3d4a2d',1)}
  // Fackeln
  FACKELN.forEach(([x,y],i)=>{at(x,y+1,1,()=>flame(.65,t*1.1+i*1.7))});at(195,742,1.25,()=>flame(1.3,t+3));
  for(const f of RT.fx){if(f.art=='oel'){const a=f.t/.5;g.fillStyle=`rgba(240,138,42,${.55*a})`;for(let i=0;i<6;i++){g.beginPath();g.arc(f.x+(i-2.5)*9,f.y-4-Math.sin(i)*3,6*(1.5-a)+2,0,7);g.fill()}gl0(f.x,f.y,60,.5*a)}}
@@ -131,3 +131,5 @@ function trefferZeichnen(f){const q=1-f.t/.35;
  if(f.a=='stein'||f.a=='fels'){g.strokeStyle=`rgba(90,70,45,${.7*(1-q)})`;g.lineWidth=2;g.beginPath();g.ellipse(f.x,f.y,6+q*18,3+q*8,0,0,7);g.stroke();for(let i=0;i<5;i++){const w=i*1.26;E(f.x+Math.cos(w)*q*14,f.y-Math.sin(w)*q*10-q*6,2,2,`rgba(120,100,70,${1-q})`,0)}}
  else if(f.a=='feuer'){g.fillStyle=`rgba(255,140,40,${.8*(1-q)})`;g.beginPath();g.arc(f.x,f.y,4+q*16,0,7);g.fill();gl0(f.x,f.y,50,1-q)}
  else{g.strokeStyle=`rgba(255,240,200,${1-q})`;g.lineWidth=1.6;for(let i=0;i<4;i++){const w=i*1.57+.7,r0=2+q*3,r1=5+q*8;g.beginPath();g.moveTo(f.x+Math.cos(w)*r0,f.y+Math.sin(w)*r0);g.lineTo(f.x+Math.cos(w)*r1,f.y+Math.sin(w)*r1);g.stroke()}}}
+
+function heldFarben(){const A=S.lauf.ausr||{},F={};const um=['#3d4a2d','#3f5a2a','#2f4560','#4a2f5a','#6a4520','#5a1f1a','#5a4a18'];if(A.umhang){F.umhang=um[A.umhang.sel];F.kapuze=um[A.umhang.sel]}if(A.bogen&&A.bogen.sel)F.bogen=SEL_FARBE[A.bogen.sel];if(A.koecher&&A.koecher.sel)F.koecher=SEL_FARBE[A.koecher.sel];return F}
