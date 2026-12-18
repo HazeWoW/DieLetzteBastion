@@ -1,0 +1,156 @@
+// Die letzte Bastion – Oberfläche
+'use strict';
+const UI={tab:null,sek:2,turm:null,bau:null,abriss:null,verw:false,reset:0,letzt:0};
+const $=id=>document.getElementById(id);
+
+// ---------- Hilfen ----------
+function fmt(n){n=Math.floor(n);if(n<10000)return n.toLocaleString('de-DE');const e=[[1e15,'Brd'],[1e12,'Bio'],[1e9,'Mrd'],[1e6,'Mio'],[1e3,'Tsd']];for(const[v,s]of e)if(n>=v)return (n/v).toLocaleString('de-DE',{maximumFractionDigits:n/v<100?1:0})+' '+s;return n}
+function fz(s){s=Math.max(0,Math.ceil(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h} Std ${m} Min`:m?`${m} Min ${x?x+' s':''}`:`${x} s`}
+function nf(x){return x<1000?x.toLocaleString('de-DE',{maximumFractionDigits:1}):fmt(x)}
+function pz(x,d=1){return (x*100).toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:d})+' %'}
+const ICO={
+ gold:'<svg viewBox="-9 -9 18 18"><circle r="6" fill="#c9973f" stroke="#2b190b" stroke-width="1.6"/><circle r="3" fill="none" stroke="#2b190b" stroke-width="1.4"/></svg>',
+ holz:'<svg viewBox="-9 -9 18 18"><path d="M-7-1L4-5 7-1-4 4Z" fill="#8a6238" stroke="#2b190b" stroke-width="1.5"/><circle cx="-5.4" cy="1.4" r="2.6" fill="#c79c62" stroke="#2b190b" stroke-width="1.4"/></svg>',
+ stein:'<svg viewBox="-9 -9 18 18"><path d="M-7 4L-5-3 0-6 6-3 7 4Z" fill="#8d8573" stroke="#2b190b" stroke-width="1.6"/></svg>',
+ eisen:'<svg viewBox="-9 -9 18 18"><path d="M-7 3L-4-3H4L7 3Z" fill="#5a5856" stroke="#2b190b" stroke-width="1.6"/><path d="M-3-1H3" stroke="#a9a49c" stroke-width="1.2"/></svg>',
+ wissen:'<svg viewBox="-9 -9 18 18"><path d="M-7-4L0-2 7-4V4L0 6-7 4Z" fill="#e9d9ac" stroke="#2b190b" stroke-width="1.5"/><path d="M0-2V6" stroke="#2b190b" stroke-width="1.4"/></svg>',
+ burg:'<svg viewBox="-9 -9 18 18"><path d="M-7 7V-4H-4V-1H-1V-4H1V-1H4V-4H7V7Z" fill="#a09680" stroke="#2b190b" stroke-width="1.4"/><path d="M-2 7V3A2 2 0 0 1 2 3V7" fill="#2b190b"/></svg>',
+ sonne:'<svg viewBox="-10 -10 20 20"><circle r="4" fill="#c9973f" stroke="#2b190b" stroke-width="1.5"/><g stroke="#2b190b" stroke-width="1.5">'+[...Array(8)].map((_,i)=>{const a=i*.785;return`<path d="M${6*Math.cos(a)} ${6*Math.sin(a)}L${8.6*Math.cos(a)} ${8.6*Math.sin(a)}"/>`}).join('')+'</g></svg>',
+ mond:'<svg viewBox="-10 -10 20 20"><path d="M5.4 3.7A6.5 6.5 0 1 1 1.8-6.3 5 5 0 0 0 5.4 3.7Z" fill="#e9d9ac" stroke="#2b190b" stroke-width="1.5"/></svg>',
+ mauer:'<svg viewBox="-11 -11 22 22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M-9 8V-7H-5V-3H-2V-7H2V-3H5V-7H9V8Z"/><path d="M-9 2H9"/></svg>',
+ held:'<svg viewBox="-11 -11 22 22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M-7.2-9.5A10 10 0 0 1-7.2 9.5"/><path d="M-1-9.5V9.5M-9 0H9M6-3L9 0 6 3"/></svg>',
+ forsch:'<svg viewBox="-11 -11 22 22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M-9-6L0-3 9-6V6L0 9-9 6Z"/><path d="M0-3V9"/></svg>',
+ lager:'<svg viewBox="-11 -11 22 22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M-9-2V8H9V-2Z"/><path d="M-9-2L-6-8H6L9-2"/><path d="M-2-2V2H2V-2"/></svg>',
+ mehr:'<svg viewBox="-11 -11 22 22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M-8-6H8M-8 0H8M-8 6H8"/></svg>',
+};
+const RESN={gold:'Gold',holz:'Holz',stein:'Stein',eisen:'Eisen',wissen:'Wissen'};
+function kostenHtml(c){return Object.keys(c).map(k=>`<span class="ko ${(S.lauf.res[k]||0)<c[k]?'fehlt':''}">${ICO[k]}${fmt(c[k])}</span>`).join(' ')}
+function balken(p,c=''){return`<div class="bal ${c}"><i style="width:${Math.max(0,Math.min(100,p*100))}%"></i></div>`}
+function zackig(el,oben,unten){const p=[];const n=40;if(oben){for(let i=0;i<=n;i++)p.push(`${i/n*100}% ${(Math.random()*3).toFixed(1)}px`)}else p.push('0 0','100% 0');if(unten){for(let i=n;i>=0;i--)p.push(`${i/n*100}% calc(100% - ${(Math.random()*3).toFixed(1)}px)`)}else p.push('100% 100%','0 100%');el.style.clipPath=`polygon(${p.join(',')})`}
+
+// ---------- Kopfleiste ----------
+function kopfAktualisieren(){const L=S.lauf,b=Math.max(1,Math.round(C('bossAlle'))),bis=b-((L.stufe-1)%b)-1;
+ $('k-stufe').textContent=L.stufe;
+ $('k-boss').textContent=istBossStufe(L.stufe)?(RT.boss&&!RT.boss.tot?'Bossstufe!':'Boss besiegt'):bis==0?'Boss in der nächsten Stufe':`Boss in ${bis+1} Stufen`;
+ $('k-boss').classList.toggle('rot',istBossStufe(L.stufe)||bis==0);
+ const n=RT.nacht;$('k-zeit').innerHTML=(n?`Ruhe bis ${C('nachtBis')} Uhr`:`Tag bis ${C('nachtVon')} Uhr`)+(n?ICO.mond:ICO.sonne);
+ $('k-timer').style.width=Math.min(100,L.timer/stufenDauer()*100)+'%';
+ $('k-vor').textContent=L.auto?'▶ Vorrücken':'⏸ Halten';$('k-vor').classList.toggle('aus',!L.auto);
+ $('k-zur').disabled=L.stufe<=1;
+ const r=L.res;$('k-res').innerHTML=['gold','holz','stein','eisen','wissen'].map(k=>`<span>${ICO[k]}${fmt(r[k])}</span>`).join('')+`<span class="burg">${ICO.burg}${Math.round(L.burg/burgMax()*100)}%</span>`;
+ const bb=$('bossbar');if(RT.boss&&!RT.boss.tot){bb.style.display='block';bb.innerHTML=`<b>${RT.boss.name}</b>${balken(RT.boss.hp/RT.boss.max,'boss')}`}else bb.style.display='none'}
+
+// ---------- Blatt ----------
+function tabOeffnen(t,sek){if(UI.tab===t&&sek===undefined){blattZu();return}UI.tab=t;UI.turm=null;UI.bau=null;UI.verw=false;UI.abriss=null;if(sek!==undefined)UI.sek=sek;
+ document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('an',b.dataset.t===t));$('blatt').classList.add('offen');$('inhalt').scrollTop=0;blattRender(true);setTimeout(kameraZiel,30);setTimeout(kameraZiel,320)}
+function blattZu(){UI.tab=null;$('blatt').classList.remove('offen');document.querySelectorAll('#nav button').forEach(b=>b.classList.remove('an'));setTimeout(kameraZiel,10)}
+function blattRender(force){if(!UI.tab)return;if(!force&&(UI.verw||UI.tab=='mehr'))return;const el=$('inhalt'),st=el.scrollTop;
+ el.innerHTML=({mauer:mauerHtml,held:heldHtml,forschung:forschHtml,lager:lagerHtml,mehr:mehrHtml})[UI.tab]();el.scrollTop=st;
+ const hb=$('heldbild');if(hb)miniBild(hb,()=>heroFig(0),.62);
+ el.querySelectorAll('canvas[data-turm]').forEach(c=>{const typ=c.dataset.turm;miniBild(c,()=>TURM_ZEICHNUNG[typ](0,RT.t),typ=='banner'?.85:1.05)})}
+
+function mauerHtml(){const L=S.lauf;
+ if(UI.bau)return bauHtml();if(UI.turm)return turmHtml();
+ const i=UI.sek,a=L.abschnitte[i],s=SEK[i],mx=secMax(i),mi=matIndex(a.lvl),hi=hauptIndex(a.lvl);
+ let h=`<div class="chips">${SEK.map((x,j)=>`<button data-a="sek" data-i="${j}" class="${j==i?'an':''}">${x.kurz}${balken(L.abschnitte[j].hp/secMax(j),'mini')}</button>`).join('')}</div>`;
+ h+=`<h2>${s.name}</h2><p class="sub">${MAT[mi][1]} · Ausbau ${a.lvl}</p>`;
+ h+=`<div class="zeile"><span>Haltbarkeit</span><b class="${a.hp<mx*.3?'rot':''}">${fmt(a.hp)} von ${fmt(mx)}</b></div>${balken(a.hp/mx,'dick')}`;
+ h+=`<p class="sub">Repariert sich: ${fmt(mx*C('reparatur')/100*(1+.3*fl('maurer')))} pro Minute</p><hr>`;
+ if(hi<HAUPT.length-1){const von=HAUPT[hi][0],bis=HAUPT[hi+1][0],n=bis-von,f=a.lvl-von;h+=`<div class="zeile"><span>Bis zur Stufe ${HAUPT[hi+1][1]}</span><span class="sub">noch ${bis-a.lvl} Ausbauten</span></div><div class="segs">${[...Array(n)].map((_,j)=>`<i class="${j<f?'v':''}"></i>`).join('')}</div>`}
+ else h+=`<p class="sub">Höchste Mauerart erreicht. Jeder Ausbau macht sie noch stärker.</p>`;
+ const c=mauerKosten(i),nl=a.lvl+1,neu=250*Math.pow(1.12,nl-1)*MATB[MAT[matIndex(nl)][2]]*(i==2?1.2:s.art=='turm'?1.1:1);
+ h+=`<button class="gross ${leisten(c)?'':'zu'}" data-a="mauerUp" data-i="${i}">Ausbau ${nl}: ${matIndex(nl)!=mi?MAT[matIndex(nl)][1]:ausbauName(nl)}<small>+${fmt(neu-mx)} Haltbarkeit · ${kostenHtml(c)}</small></button>`;
+ h+=`<h3>Türme auf diesem Abschnitt</h3><div class="karten">`;
+ const frei=slotsFrei(i);
+ L.tuerme[i].forEach((t,sl)=>{if(t)h+=`<button class="karte" data-a="turm" data-i="${i}" data-s="${sl}"><canvas data-turm="${t.typ}"></canvas><b>${TURM[t.typ].name}</b><small>Stufe ${t.lvl} · lernt +${pz(t.lern,2)}</small></button>`;
+  else if(sl<frei)h+=`<button class="karte leer" data-a="bauen" data-i="${i}" data-s="${sl}"><span class="plus">+</span><b>Frei</b><small>Turm bauen</small></button>`;
+  else h+=`<div class="karte gesperrt"><span class="plus">🔒</span><b>Gesperrt</b><small>Forschung: Turmplätze</small></div>`});
+ return h+'</div>'}
+function bauHtml(){const[i,sl]=UI.bau;let h=`<button class="zurueck" data-a="zurueck">‹ ${SEK[i].name}</button><h2>Turm bauen</h2>`;
+ for(const typ of TURM_REIHE){const d=TURM[typ],c=turmBauKosten(typ),frei=S.lauf.hoechste>=d.ab;
+  h+=`<div class="eintrag ${frei?'':'grau'}"><canvas data-turm="${typ}" class="ic"></canvas><div><b>${d.name}</b><small>${d.text}</small>${frei?`<small>${kostenHtml(c)}</small>`:`<small>Freigeschaltet ab Stufe ${d.ab}</small>`}</div>${frei?`<button class="${leisten(c)?'':'zu'}" data-a="bau" data-typ="${typ}">Bauen</button>`:''}</div>`}
+ return h}
+function turmHtml(){const[i,sl]=UI.turm,t=S.lauf.tuerme[i][sl];if(!t){UI.turm=null;return mauerHtml()}const d=TURM[t.typ],c=turmUpKosten(t);
+ let h=`<button class="zurueck" data-a="zurueck">‹ ${SEK[i].name}</button><div class="kopfzeile"><canvas data-turm="${t.typ}" class="ic gr"></canvas><div><h2>${d.name}</h2><p class="sub">Stufe ${t.lvl} · ${d.text}</p></div></div>`;
+ if(t.typ=='banner')h+=`<div class="zeile"><span>Stärkt Türme hier und nebenan</span><b>+${pz(bannerBuff(t))}</b></div>`;
+ else{h+=`<div class="zeile"><span>Schaden</span><b>${nf(turmDmg(t,i))}</b></div><div class="zeile"><span>Schüsse pro Sekunde</span><b>${(1/turmIv(t)).toLocaleString('de-DE',{maximumFractionDigits:2})}</b></div>`;
+  if(d.rw)h+=`<div class="zeile"><span>Reichweite</span><b>${Math.round(turmRw(t))}</b></div>`;if(bannerMul(i)>1)h+=`<div class="zeile"><span>Banner-Bonus</span><b>+${pz(bannerMul(i)-1)}</b></div>`}
+ h+=`<div class="zeile"><span>Gelernt durch Kampf</span><b>+${pz(t.lern,3)}</b></div><div class="zeile"><span>Besiegte Gegner</span><b>${fmt(t.kills)}</b></div>`;
+ h+=`<p class="sub">${t.typ=='banner'?'Lernt aus dem Schaden, den die gestärkten Türme austeilen.':'Lernt mit jedem Treffer – je größer sein Anteil am Kill, desto mehr.'}</p>`;
+ h+=`<button class="gross ${leisten(c)?'':'zu'}" data-a="turmUp">Stufe ${t.lvl+1}<small>${t.typ=='banner'?'+2,5 % Stärkung':'+22 % Schaden'} · ${kostenHtml(c)}</small></button>`;
+ h+=`<button class="klein" data-a="abriss">${UI.abriss?'Wirklich abreißen? Nochmal tippen':'Abreißen (50 % der Baukosten zurück)'}</button>`;return h}
+
+function heldHtml(){const H=S.lauf.held;let h=`<div class="kopfzeile"><canvas id="heldbild" class="ic gr"></canvas><div><h2>Waldläufer</h2><p class="sub">Stufe ${H.lvl}</p></div></div>`;
+ h+=`<div class="zeile"><span>Erfahrung</span><span class="sub">${fmt(H.ep)} / ${fmt(heldEPBedarf(H.lvl))}</span></div>${balken(H.ep/heldEPBedarf(H.lvl))}`;
+ h+=`<div class="werte"><div><small>Schaden</small><b>${nf(heldDmg())}</b></div><div><small>Schüsse/s</small><b>${(1/heldIv()).toLocaleString('de-DE',{maximumFractionDigits:2})}</b></div><div><small>Krit</small><b>${pz(heldKrit())}</b></div><div><small>Krit-Schaden</small><b>${Math.round(heldKritMul()*100)} %</b></div></div>`;
+ h+=`<h3>Attribute ${H.punkte?`<span class="rot">· ${H.punkte} Punkte frei</span>`:''}</h3>`;
+ for(const[k,n,t]of[['kraft','Kraft','+3 % Schaden'],['geschick','Geschick','+2 % Schusstempo'],['auge','Adlerblick','+0,5 % Krit']])h+=`<div class="eintrag"><div><b>${n} ${H.attr[k]}</b><small>${t} je Punkt</small></div>${H.punkte?`<button data-a="attr" data-k="${k}">+</button>`:''}</div>`;
+ h+=`<label class="schalter"><input type="checkbox" data-a="autoattr" ${H.auto?'checked':''}> Punkte automatisch verteilen</label>`;
+ h+=`<h3>Fertigkeiten</h3><p class="sub">Steigen durch Benutzen. Aktive Fertigkeiten wirkt der Held selbst.</p>`;
+ for(const k of SKILL_REIHE){const s=SKILLS[k],x=H.skills[k],frei=H.lvl>=s.ab;h+=`<div class="eintrag ${frei?'':'grau'}"><div class="voll"><div class="zeile"><b>${s.name} ${frei?x.l:''}</b><span class="sub">${frei?(s.cd?`alle ${s.cd} s`:'dauerhaft'):`ab Heldenstufe ${s.ab}`}</span></div><small>${s.text(x.l)} · ${s.wie}</small>${frei?balken(x.xp/skillBedarf(x.l),'duenn'):''}</div></div>`}
+ h+=`<p class="sub hinweis">Ausrüstung und Quests kommen mit Version 1.1.</p>`;return h}
+
+function forschHtml(){const L=S.lauf,a=L.forschung.aktiv;let h='<h2>Forschung</h2>';
+ if(a){const f=FORSCHUNG.find(x=>x.key==a.key),rest=(a.ende-Date.now())/1000;h+=`<div class="aktiv"><div class="zeile"><b>${f.name} ${fl(a.key)+1}</b><span class="sub">noch ${fz(rest)}</span></div>${balken(1-rest/a.dauer)}</div>`}
+ else h+=`<p class="sub">Ein Forschungsplatz frei.</p>`;
+ let kat='';for(const f of FORSCHUNG){if(f.kat!=kat){kat=f.kat;h+=`<h3>${kat}</h3>`}const l=fl(f.key),voll=l>=f.max,c=forschKosten(f);if(!c.wissen)delete c.wissen;
+  h+=`<div class="eintrag ${voll?'grau':''}"><div><b>${f.name} <span class="sub">${l}/${f.max}</span></b><small>${f.text}</small>${voll?'<small>Fertig erforscht</small>':`<small>${kostenHtml(c)} · ${fz(forschDauer(f))}</small>`}</div>${voll?'':`<button class="${!a&&leisten(c)?'':'zu'}" data-a="forschen" data-k="${f.key}">${a&&a.key==f.key?'läuft':'Start'}</button>`}</div>`}
+ return h}
+
+function lagerHtml(){const L=S.lauf,st=S.ewig.stats;let h='<h2>Lager</h2><div class="werte res">'+['gold','holz','stein','eisen','wissen'].map(k=>`<div>${ICO[k]}<small>${RESN[k]}</small><b>${fmt(L.res[k])}</b></div>`).join('')+'</div>';
+ h+=`<h3>Händler</h3><p class="sub">Kauft Baustoffe gegen Gold.</p>`;
+ for(const k of['holz','stein','eisen']){const p=preis(k);h+=`<div class="eintrag"><div>${ICO[k]}<b>${RESN[k]}</b><small>${p.toLocaleString('de-DE',{maximumFractionDigits:1})} Gold pro Stück</small></div><button class="${L.res.gold>=Math.ceil(p*10)?'':'zu'}" data-a="kauf" data-k="${k}" data-n="10">+10</button><button class="${L.res.gold>=Math.ceil(p*100)?'':'zu'}" data-a="kauf" data-k="${k}" data-n="100">+100</button></div>`}
+ h+=`<h3>Statistik</h3>`;const z=(a,b)=>`<div class="zeile"><span>${a}</span><b>${b}</b></div>`;
+ h+=z('Höchste Stufe',L.hoechste)+z('Gegner besiegt',fmt(sumKills()))+z('Champions besiegt',fmt(st.champions))+z('Bosse besiegt',fmt(st.bosse))+z('Niederlagen',fmt(st.niederlagen))+z('Gold erbeutet',fmt(st.gold))+z('Spielzeit',fz(st.spielzeit));
+ for(const k in GEGNER)if(st.kills[k])h+=z('· '+GEGNER[k].name,fmt(st.kills[k]));return h}
+
+function mehrHtml(){if(UI.verw)return verwHtml();let h='<h2>Mehr</h2><h3>Protokoll</h3><div class="log">'+S.log.map(l=>`<div><small>${new Date(l.t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small> ${l.x}</div>`).join('')+'</div>';
+ h+=`<h3>Spielstand</h3><button class="gross" data-a="export">Spielstand sichern<small>Code kopieren und aufbewahren</small></button><button class="gross" data-a="import">Spielstand laden<small>Gesicherten Code einfügen</small></button>`;
+ h+=`<button class="gross" data-a="verw">Verwaltung<small>Alle Spielwerte einstellen</small></button>`;
+ h+=`<button class="klein" data-a="reset">${['Neu beginnen','Wirklich alles löschen? Nochmal tippen','Letzte Warnung – nochmal tippen'][UI.reset]}</button>`;
+ h+=`<p class="sub hinweis">Die letzte Bastion · Version ${VERSION}</p>`;return h}
+function verwHtml(){let h=`<button class="zurueck" data-a="zurueckMehr">‹ Mehr</button><h2>Verwaltung</h2><p class="sub">Änderungen gelten sofort. Leer lassen = Standardwert.</p>`;
+ for(const[gr,list]of VERWALTUNG){h+=`<h3>${gr}</h3>`;for(const[k,n,e,stp]of list)h+=`<label class="feld"><span>${n}<small>${e}${e?' · ':''}Standard ${STANDARD[k].toLocaleString('de-DE')}</small></span><input type="number" inputmode="decimal" step="${stp}" data-cfg="${k}" value="${S.cfg[k]??''}" placeholder="${STANDARD[k]}"></label>`}
+ h+=`<h3>Werkzeuge</h3><label class="feld"><span>Stufe direkt setzen<small>Aktuell ${S.lauf.stufe}</small></span><input type="number" id="setzStufe" min="1" placeholder="${S.lauf.stufe}"></label><button class="gross" data-a="setzStufe">Stufe übernehmen</button>`;
+ h+=`<button class="klein" data-a="cfgReset">Alle Werte auf Standard</button>`;return h}
+
+// ---------- Klicks ----------
+function klick(e){const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i,sl=+b.dataset.s;let neu=true;
+ switch(a){
+ case'sek':UI.sek=i;break;
+ case'mauerUp':if(!akt_mauer(i))toast('Nicht genug Rohstoffe');break;
+ case'turm':UI.turm=[i,sl];UI.abriss=null;break;
+ case'bauen':UI.bau=[i,sl];break;
+ case'bau':if(akt_bauen(UI.bau[0],UI.bau[1],b.dataset.typ)){UI.turm=UI.bau;UI.bau=null}else toast('Nicht genug Rohstoffe');break;
+ case'zurueck':UI.turm=null;UI.bau=null;break;
+ case'turmUp':if(!akt_turmUp(...UI.turm))toast('Nicht genug Rohstoffe');break;
+ case'abriss':if(UI.abriss){akt_abreissen(...UI.turm);UI.turm=null;UI.abriss=null}else UI.abriss=1;break;
+ case'attr':{const H=S.lauf.held;if(H.punkte>0){H.attr[b.dataset.k]++;H.punkte--}}break;
+ case'autoattr':S.lauf.held.auto=b.checked;if(b.checked)autoVerteilen();break;
+ case'forschen':if(!akt_forschen(b.dataset.k))toast(S.lauf.forschung.aktiv?'Es läuft schon eine Forschung':'Nicht genug Rohstoffe');break;
+ case'kauf':if(!akt_kaufen(b.dataset.k,+b.dataset.n))toast('Nicht genug Gold');break;
+ case'export':exportieren();break;
+ case'import':importieren();break;
+ case'verw':UI.verw=true;$('inhalt').scrollTop=0;break;
+ case'zurueckMehr':UI.verw=false;break;
+ case'reset':UI.reset++;if(UI.reset>=3){localStorage.removeItem('bastion_spielstand');location.reload();return}break;
+ case'cfgReset':S.cfg={};toast('Alle Werte auf Standard');break;
+ case'setzStufe':{const v=parseInt($('setzStufe').value);if(v>=1){RT.gegner=[];RT.boss=null;neueStufe(v);toast('Stufe '+v+' gesetzt')}}break;
+ default:neu=false}
+ if(a!=='reset')UI.reset=0;speichern();if(neu)blattRender(true);kopfAktualisieren()}
+function cfgAenderung(e){const el=e.target;if(!el.dataset||!el.dataset.cfg)return;const v=el.value.trim().replace(',','.');if(v==='')delete S.cfg[el.dataset.cfg];else if(!isNaN(+v))S.cfg[el.dataset.cfg]=+v;speichern();RT.dirty=true}
+
+// ---------- Fenster ----------
+function modal(html){$('modal').innerHTML=`<div class="karte-m">${html}</div>`;$('modal').classList.add('an')}
+function modalZu(){$('modal').classList.remove('an')}
+function exportieren(){speichern();const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));modal(`<h2>Spielstand sichern</h2><p class="sub">Diesen Code kopieren und sicher aufheben.</p><textarea readonly id="code">${code}</textarea><button class="gross" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('code').value).then(()=>toast('Kopiert'));document.getElementById('code').select()">Kopieren</button><button class="klein" onclick="modalZu()">Schließen</button>`)}
+function importieren(){modal(`<h2>Spielstand laden</h2><p class="sub">Code einfügen. Der aktuelle Stand wird ersetzt.</p><textarea id="code"></textarea><button class="gross" onclick="ladeCode()">Laden</button><button class="klein" onclick="modalZu()">Abbrechen</button>`)}
+function ladeCode(){try{const st=JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))));if(!st.lauf)throw 0;localStorage.setItem('bastion_spielstand',JSON.stringify(st));location.reload()}catch(e){toast('Code ungültig')}}
+function zeigeRechnen(p){const el=$('rechnen');if(p<0){el.classList.remove('an');return}el.classList.add('an');el.querySelector('i').style.width=(p*100)+'%'}
+function zeigeAbwesenheit(n){if(!n||n.dauer<60000)return;const z=(a,b)=>`<div class="zeile"><span>${a}</span><b>${b}</b></div>`;
+ let h=`<h2>Während du weg warst</h2><p class="sub">${fz(n.dauer/1000)} nachgerechnet${n.gekappt?' (Höchstgrenze erreicht)':''}</p>`;
+ h+=z('Stufe',n.stufe0==n.stufe1?n.stufe1:`${n.stufe0} → ${n.stufe1}`)+z('Gegner besiegt',fmt(n.kills));if(n.bosse)h+=z('Bosse besiegt',n.bosse);if(n.nied)h+=z('Niederlagen',`<span class="rot">${n.nied}</span>`);if(n.hl1>n.hl0)h+=z('Waldläufer',`Stufe ${n.hl0} → ${n.hl1}`);
+ for(const k of['gold','holz','stein','eisen','wissen'])if(n[k]>0)h+=z(ICO[k]+' '+RESN[k],'+'+fmt(n[k]));
+ if(n.nied)h+=`<p class="sub">Vorrücken ist angehalten. Tippe oben auf „Halten“, um wieder vorzurücken.</p>`;
+ modal(h+`<button class="gross" onclick="modalZu()">Weiter</button>`)}
+function toast(t,gross){const d=document.createElement('div');d.className='toast'+(gross?' gross':'');d.textContent=t;$('toasts').appendChild(d);setTimeout(()=>d.classList.add('weg'),gross?3200:2000);setTimeout(()=>d.remove(),gross?3800:2600);while($('toasts').children.length>3)$('toasts').firstChild.remove()}
