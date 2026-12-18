@@ -1,6 +1,6 @@
 // Die letzte Bastion – Spiellogik
 'use strict';
-const VERSION='1.1';
+const VERSION='1.1.1';
 
 // ================= HIER ANPASSEN (Standardwerte) =================
 // Alle Werte lassen sich im Spiel unter Mehr → Verwaltung ändern.
@@ -69,11 +69,11 @@ const GEGNER={
 function gewichte(L){const w=[['ork',10]];if(L>=3)w.push(['warg',Math.min(5,3+L*.05)]);if(L>=6)w.push(['schwarzork',Math.min(5,2+L*.06)]);if(L>=9)w.push(['troll',Math.min(1.6,.8+L*.02)]);if(L>=12)w.push(['ramme',.6]);if(L>=15)w.push(['katapult',.5]);return w}
 
 const TURM={
- bogen:{name:'Bogenschützen',dmg:4.5,iv:1.0,rw:330,ab:1,bau:{gold:40},up:{gold:30,holz:6},text:'Schnelle Pfeile auf einzelne Gegner'},
- balliste:{name:'Balliste',dmg:30,iv:6,festTempo:1,rw:380,pierce:2,gross:2,ab:3,bau:{gold:120,holz:25},up:{gold:70,holz:12},text:'Langsam, durchschlägt Gegner, doppelter Schaden gegen Große'},
+ bogen:{name:'Bogenschützen',dmg:4.5,iv:1.0,rw:280,ab:1,bau:{gold:40},up:{gold:30,holz:6},text:'Schnelle Pfeile auf einzelne Gegner'},
+ balliste:{name:'Balliste',dmg:30,iv:6,festTempo:1,rw:300,pierce:2,gross:2,ab:3,bau:{gold:120,holz:25},up:{gold:70,holz:12},text:'Langsam, durchschlägt Gegner, doppelter Schaden gegen Große'},
  kessel:{name:'Ölkessel',dmg:14,iv:2.4,rw:0,ab:6,bau:{gold:160,holz:10,stein:15},up:{gold:90,stein:10},text:'Gießt Öl auf alle Gegner direkt an diesem Abschnitt'},
- katapult:{name:'Katapult',dmg:24,iv:3.8,rw:420,splash:32,ab:10,bau:{gold:260,holz:45},up:{gold:140,holz:20},text:'Flächenschaden auf große Entfernung'},
- feuer:{name:'Feuerturm',dmg:4,brand:6,iv:2.2,rw:300,splash:26,ab:15,bau:{gold:350,stein:40},up:{gold:180,stein:20,eisen:5},text:'Setzt Gegner in Brand'},
+ katapult:{name:'Katapult',dmg:24,iv:3.8,rw:310,splash:32,ab:10,bau:{gold:260,holz:45},up:{gold:140,holz:20},text:'Flächenschaden auf große Entfernung'},
+ feuer:{name:'Feuerturm',dmg:4,brand:6,iv:2.2,rw:260,splash:26,ab:15,bau:{gold:350,stein:40},up:{gold:180,stein:20,eisen:5},text:'Setzt Gegner in Brand'},
  banner:{name:'Bannerturm',dmg:0,iv:1,buff:10,rw:0,ab:20,bau:{gold:500,holz:30,wissen:2},up:{gold:250,wissen:1},text:'Stärkt alle Türme auf diesem und den Nachbarabschnitten'},
 };
 const TURM_REIHE=['bogen','balliste','kessel','katapult','feuer','banner'];
@@ -82,6 +82,7 @@ const TURM_REIHE=['bogen','balliste','kessel','katapult','feuer','banner'];
  if(d.dmg){STANDARD[`t_${typ}_dmg`]=d.dmg;L.push([`t_${typ}_dmg`,`${d.name}: Schaden`,'Grundwert Stufe 1',.5]);STANDARD[`t_${typ}_iv`]=d.iv;L.push([`t_${typ}_iv`,`${d.name}: Schussabstand`,'Sekunden',.1])}
  if(d.pierce){STANDARD[`t_${typ}_pierce`]=d.pierce;L.push([`t_${typ}_pierce`,`${d.name}: Durchschlag`,'Gegner',1])}
  if(d.brand){STANDARD[`t_${typ}_brand`]=d.brand;L.push([`t_${typ}_brand`,`${d.name}: Brandschaden`,'pro Sekunde',.5])}
+ if(d.rw){STANDARD[`t_${typ}_rw`]=d.rw;L.push([`t_${typ}_rw`,`${d.name}: Reichweite`,'Grundwert',10])}
  if(d.buff){STANDARD[`t_${typ}_buff`]=d.buff;L.push([`t_${typ}_buff`,`${d.name}: Stärkung`,'% Grundwert',1])}}
  VERWALTUNG.splice(4,0,['Türme',L])}
 function tw(typ,k){return C(`t_${typ}_${k}`)}
@@ -103,12 +104,12 @@ const FORSCHUNG=[
  {key:'f_feuer',name:'Pechfeuer',kat:'Türme',max:30,g0:350,f:1.6,w0:1,w1:1,d0:240,text:'+5 % Schaden aller Feuertürme'},
  {key:'f_banner',name:'Kriegsbanner',kat:'Türme',max:30,g0:400,f:1.6,w0:1,w1:1,d0:300,text:'+5 % Wirkung aller Bannertürme'},
  {key:'plaetze',name:'Turmplätze',kat:'Verteidigung',max:2,g0:250,f:6,w0:2,w1:6,d0:600,text:'+1 Turmplatz je Abschnitt'},
- {key:'reichweite',name:'Weitsicht',kat:'Verteidigung',max:10,g0:150,f:1.9,w0:0,w1:1,d0:240,text:'+6 % Reichweite der Türme'},
+ {key:'reichweite',name:'Weitsicht',kat:'Verteidigung',max:10,g0:150,f:1.9,w0:0,w1:1,d0:240,text:'+3 % Reichweite der Türme'},
  {key:'ausbildung',name:'Turmausbildung',kat:'Verteidigung',max:15,g0:200,f:1.9,w0:1,w1:1,d0:300,text:'+10 % Erfahrung für alle Türme'},
  {key:'maurer',name:'Maurerkunst',kat:'Verteidigung',max:15,g0:120,f:1.8,w0:0,w1:1,d0:180,text:'+30 % Selbstreparatur der Mauer'},
  {key:'burg',name:'Burgfeste',kat:'Verteidigung',max:15,g0:150,f:1.8,w0:0,w1:1,d0:240,text:'+20 % Burg-Lebenspunkte'},
  {key:'schaerfe',name:'Scharfe Spitzen',kat:'Held',max:30,g0:100,f:1.7,w0:0,w1:1,d0:150,text:'+6 % Heldenschaden'},
- {key:'falke',name:'Falkenblick',kat:'Held',max:10,g0:150,f:1.8,w0:0,w1:1,d0:240,text:'+5 % Reichweite des Waldläufers'},
+ {key:'falke',name:'Falkenblick',kat:'Held',max:10,g0:150,f:1.8,w0:0,w1:1,d0:240,text:'+3 % Reichweite des Waldläufers'},
  {key:'adler',name:'Adlerauge',kat:'Held',max:15,g0:180,f:1.8,w0:0,w1:1,d0:240,text:'+1 % kritische Trefferchance'},
  {key:'lange',name:'Lange Belagerung',kat:'Kriegskunst',max:20,g0:300,f:1.7,w0:1,w1:1,d0:600,text:'+30 s Dauer pro Stufe'},
  {key:'gelehrt',name:'Gelehrtenglück',kat:'Kriegskunst',max:25,g0:250,f:1.75,w0:1,w1:1,d0:400,text:'+2 % Chance auf zusätzliches Wissen von Champions und Bossen; ab Höchststufe 40 auch 0,1 % Chance von normalen Gegnern'},
@@ -171,7 +172,7 @@ function logEintrag(t,zeit){S.log.unshift({t:zeit||Date.now(),x:t});if(S.log.len
 // ---------------- Werte ----------------
 const hpMul=L=>1.6*Math.pow(1.17,L-1)*C('gegnerLP');
 const dmgMul=L=>Math.pow(1.10,L-1)*C('gegnerSchaden');
-const goldMul=L=>.6*Math.pow(1.09,L-1)*C('goldFaktor')*(1+.06*fl('beute'))*(1+AW().gold/100);
+const goldMul=L=>.42*Math.pow(1.09,L-1)*C('goldFaktor')*(1+.06*fl('beute'))*(1+AW().gold/100);
 const epMul=L=>.5*Math.pow(1.10,L-1)*C('epFaktor');
 function istBossStufe(L){return L%Math.max(1,Math.round(C('bossAlle')))===0}
 function stufenDauer(){return C('stufenDauer')+30*fl('lange')}
@@ -188,7 +189,8 @@ function turmIv(t){return tw(t.typ,'iv')}
 function turmBedarf(n){return 50*Math.pow(1.3,n)}
 function erfahrung(t){const b=turmBedarf(t.erf);return{stufe:t.erf,anteil:t.xp/b,rest:t.dmg>0&&t.xpGes>0?Math.ceil((b-t.xp)/(t.xpGes/t.dmg)):null}}
 function turmXP(t,x){x*=C('turmEP')*(1+.1*fl('ausbildung'));t.xp+=x;t.xpGes+=x;while(t.xp>=turmBedarf(t.erf)){t.xp-=turmBedarf(t.erf);t.erf++;if(RT.live&&t.erf%5==0)toast(`${TURM[t.typ].name} erreicht Erfahrung ${t.erf}`)}}
-function turmRw(t){return TURM[t.typ].rw*(1+.06*fl('reichweite'))}
+function turmRw(t){return tw(t.typ,'rw')*(1+.03*fl('reichweite'))}
+function turmRwMax(t){return tw(t.typ,'rw')*1.3}
 function kosten(base,lvl,f=1.38){const o={};for(const k in base)o[k]=Math.ceil(base[k]*Math.pow(f,lvl-1)*C('kostenFaktor'));return o}
 function turmBauKosten(typ){const o={};for(const k in TURM[typ].bau)o[k]=Math.ceil(TURM[typ].bau[k]*C('kostenFaktor'));return o}
 function mauerKosten(i){const l=S.lauf.abschnitte[i].lvl,b=14*Math.pow(1.11,l-1)*C('kostenFaktor')*(i==2?1.15:1),c=x=>Math.max(1,Math.ceil(x));
@@ -204,7 +206,8 @@ function forschDauer(f){return f.d0*Math.pow(1.5,fl(f.key))}
 function heldEPBedarf(l){return 60*Math.pow(1.25,l-1)}
 function skillBedarf(l){return 15*Math.pow(1.18,l-1)}
 function heldDmg(){const H=S.lauf.held,A=AW();return 7*Math.pow(1.08,H.lvl-1)*(1+.03*(H.attr.kraft+A.kraft))*(1+A.dmg/100)*(1+.03*(H.skills.schuss.l-1))*(1+.06*fl('schaerfe'))}
-function heldRw(){return Math.min(700,C('heldReichweite')*(1+.05*fl('falke'))*(1+AW().rw/100))}
+function heldRw(){return C('heldReichweite')*(1+.03*fl('falke'))*(1+Math.min(10,AW().rw)/100)}
+function heldRwMax(){return C('heldReichweite')*1.3*1.1}
 function heldIv(){const A=AW();return Math.max(.12,.9/(1+.02*(S.lauf.held.attr.geschick+A.geschick))/(1+A.tempo/100))}
 function heldKrit(){const H=S.lauf.held;return Math.min(.75,.05+.005*(H.attr.auge+AW().auge)+AW().krit/100+.002*(H.skills.praez.l-1)+.01*fl('adler'))}
 function heldKritMul(){return 1.8+.04*(S.lauf.held.skills.praez.l-1)+AW().kritdmg/100}

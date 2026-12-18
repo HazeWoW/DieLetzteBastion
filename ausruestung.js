@@ -3,6 +3,7 @@
 
 // ---------- Standardwerte (auch in der Verwaltung änderbar) ----------
 Object.assign(STANDARD,{
+ mythAb:35,uraltAb:50, // Seltenheit Mythisch/Uralt erst ab dieser Stufe
  fundChampion:35,   // % Chance auf Ausrüstung von Champions
  bossZweit:30,      // % Chance auf ein zweites Teil vom Boss
  setChance:25,      // % Chance auf Set-Teil ab Episch
@@ -13,7 +14,7 @@ Object.assign(STANDARD,{
  questPlaetze:4,
  questBeute:1,      // Faktor Quest-Belohnungen
 });
-VERWALTUNG.push(['Ausrüstung',[['fundChampion','Fundchance bei Champions','%',1],['bossZweit','Zweites Teil vom Boss','%',1],['setChance','Set-Chance ab Episch','%',1],['seltenGlueck','Glück auf Seltenheit','Faktor',.1],['schmiedKosten','Kosten beim Verbessern','Faktor',.05],['inventar','Inventarplätze','',5]]]);
+VERWALTUNG.push(['Ausrüstung',[['fundChampion','Fundchance bei Champions','%',1],['bossZweit','Zweites Teil vom Boss','%',1],['setChance','Set-Chance ab Episch','%',1],['mythAb','Mythisch erst ab Stufe','',1],['uraltAb','Uralt erst ab Stufe','',1],['seltenGlueck','Glück auf Seltenheit','Faktor',.1],['schmiedKosten','Kosten beim Verbessern','Faktor',.05],['inventar','Inventarplätze','',5]]]);
 VERWALTUNG.push(['Quests',[['questTakt','Neue Quest alle','Minuten',5],['questPlaetze','Quest-Plätze','',1],['questBeute','Quest-Belohnung','Faktor',.05]]]);
 
 const SEL=['Gewöhnlich','Ungewöhnlich','Selten','Episch','Legendär','Mythisch','Uralt'];
@@ -49,7 +50,7 @@ const SETS={
 
 // ---------- Erzeugen ----------
 function wurfSel(bonus=0){const g=SEL_GEW.map((w,i)=>w*Math.pow(C('seltenGlueck')*(1+bonus),i));let s=g.reduce((a,b)=>a+b),r=Math.random()*s;for(let i=0;i<g.length;i++){r-=g[i];if(r<=0)return i}return 0}
-function neuesTeil(ilvl,opt={}){const L=S.lauf;const typ=opt.typ||FUND_TYPEN[Math.random()*FUND_TYPEN.length|0];let sel=Math.max(opt.min||0,wurfSel(opt.bonus||0));sel=Math.min(6,sel);
+function neuesTeil(ilvl,opt={}){const L=S.lauf;const typ=opt.typ||FUND_TYPEN[Math.random()*FUND_TYPEN.length|0];let sel=Math.max(opt.min||0,wurfSel(opt.bonus||0));sel=Math.min(6,sel);if(sel>=6&&ilvl<C('uraltAb'))sel=5;if(sel>=5&&ilvl<C('mythAb'))sel=4;
  const T=TYP[typ],m=SEL_MUL[sel],rnd=()=>.8+Math.random()*.4;
  let haupt;if(T.g=='w'){const k=T.h,[a,b]=HAUPT_W[k];haupt={k,v:(a+b*ilvl)*m*rnd()}}else{const k=['kraft','geschick','auge'][Math.random()*3|0];haupt={k,v:(2+ilvl*.6)*m*(T.g=='s'?1.3:1)*rnd()}}
  const pool=Object.keys(WERT).filter(k=>k!=haupt.k);const zus=[];for(let i=0;i<sel&&pool.length;i++){const k=pool.splice(Math.random()*pool.length|0,1)[0],w=WERT[k];zus.push({k,v:(w[2]+w[3]*ilvl)*m*rnd()})}
@@ -74,7 +75,7 @@ function wertText(k,v){const w=WERT[k];return w[1]=='%'?`+${(v).toLocaleString('
 
 // ---------- Schmied ----------
 function zerlegWert(t){return Math.max(1,Math.round((1+t.sel*1.5)*(1+t.ilvl/10)+t.plus*2))}
-function verkaufWert(t){return Math.ceil(8*goldMul(t.ilvl)*Math.pow(1+t.sel,1.5)*(1+.2*t.plus))}
+function verkaufWert(t){return Math.ceil(4*goldMul(t.ilvl)*Math.pow(1+t.sel,1.5)*(1+.2*t.plus))}
 function verbKosten(t){const p=t.plus,f=C('schmiedKosten');return{gold:Math.ceil(30*goldMul(t.ilvl)*Math.pow(p+1,1.5)*(1+t.sel*.5)*f),splitter:Math.ceil((2+p*2)*(1+t.sel*.3)*f),...(p>=3?{steine:Math.ceil((p-2)/2)}:{})}}
 function findeTeil(id){const L=S.lauf;let t=L.inv.find(x=>x.id==id);if(t)return{t,wo:'inv'};for(const k in L.ausr)if(L.ausr[k]&&L.ausr[k].id==id)return{t:L.ausr[k],wo:k};return null}
 function akt_anlegen(id,platz){const L=S.lauf,f=findeTeil(id);if(!f||f.wo!='inv')return false;const t=f.t;
@@ -89,8 +90,8 @@ function akt_alleZerlegen(maxSel){const L=S.lauf;let n=0,s=0;L.inv=L.inv.filter(
 
 // ---------- Funde im Kampf ----------
 function kampfBeute(e){const L=S.lauf;
- if(e.typ=='champion'&&Math.random()<C('fundChampion')/100){const m=beute(neuesTeil(L.stufe,{bonus:.3}),'Champion');if(RT.live)toast('Beute: '+m,1)}
- if(e.typ=='boss'){const n=1+(Math.random()<C('bossZweit')/100?1:0);for(let i=0;i<n;i++){const m=beute(neuesTeil(L.stufe,{min:1,bonus:.8}),e.name);if(RT.live)toast('Beute: '+m,1)}if(Math.random()<.5){L.res.steine+=1+(Math.random()<.3?1:0)}}}
+ if(e.typ=='champion'&&Math.random()<C('fundChampion')/100){const m=beute(neuesTeil(L.stufe,{bonus:.05}),'Champion');if(RT.live)toast('Beute: '+m,1)}
+ if(e.typ=='boss'){const n=1+(Math.random()<C('bossZweit')/100?1:0);for(let i=0;i<n;i++){const m=beute(neuesTeil(L.stufe,{min:1,bonus:.3}),e.name);if(RT.live)toast('Beute: '+m,1)}if(Math.random()<.5){L.res.steine+=1+(Math.random()<.3?1:0)}}}
 
 // ---------- Quests ----------
 const QUEST_DAUER=[[300,'kurz'],[900,'kurz'],[1800,'mittel'],[3600,'mittel'],[7200,'lang'],[14400,'lang'],[28800,'sehr lang']];
@@ -100,8 +101,8 @@ const QUEST_NAMEN={kurz:['Späher am Waldrand','Pfeile einsammeln','Wasser vom B
 function neueQuest(){const L=S.lauf,H=L.held;let s=QUEST_GEW.reduce((a,b)=>a+b),r=Math.random()*s,i=0;for(;i<QUEST_GEW.length;i++){r-=QUEST_GEW[i];if(r<=0)break}i=Math.min(i,6);
  const[d,art]=QUEST_DAUER[i],min=d/60,f=C('questBeute'),nm=QUEST_NAMEN[art];
  const epF=[.15,.3,.5,.8,1.3,2,3.2][i];
- return{id:(L.itemId=(L.itemId||0)+1),name:nm[Math.random()*nm.length|0],dauer:d,ep:Math.ceil(heldEPBedarf(H.lvl)*epF*f),gold:Math.ceil(40*goldMul(L.hoechste)*Math.pow(min,.8)*f),
-  teile:[0,0,1,1,2,2,3][i],bonus:[0,0,.2,.4,.7,1,1.5][i],steine:[0,0,0,0,0,1,2][i],wissen:[0,0,0,0,.1,.25,.5][i]}}
+ return{id:(L.itemId=(L.itemId||0)+1),name:nm[Math.random()*nm.length|0],dauer:d,ep:Math.ceil(heldEPBedarf(H.lvl)*epF*f),gold:Math.ceil(20*goldMul(L.hoechste)*Math.pow(min,.8)*f),
+  teile:[0,0,1,1,2,2,3][i],bonus:[0,0,.1,.15,.25,.35,.4][i],steine:[0,0,0,0,0,1,2][i],wissen:[0,0,0,0,.1,.25,.5][i]}}
 function questSchritt(now){const L=S.lauf,Q=L.quests;
  if(Q.aktiv&&now>=Q.aktiv.ende){questAbschluss(now)}
  const max=Math.round(C('questPlaetze'));

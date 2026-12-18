@@ -34,12 +34,15 @@ body{font-family:Palatino,'Palatino Linotype','Book Antiqua',Georgia,serif;color
 .teil{border:1.6px solid;background:rgba(240,222,175,.45);padding:6px 8px;margin:6px 0}.teil small{display:block;font-size:12px;color:#5d3f1f}.teil .hw{font-weight:700;font-size:14px;margin-top:3px}.teil .zw{font-size:13px}.seltag{font-size:12px;font-weight:700}.plus{color:#7c2417}
 button.mini{font:inherit;font-size:13px;font-weight:700;background:#7c2417;color:#f3e3b8;border:1px solid #2b190b;padding:4px 10px;margin-top:5px}
 .gruen{color:#3d7a2a}.gelb{color:#a8700b}.grau{opacity:.55}
+#schilder{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:5px;z-index:3;max-width:56%}
+.schild{display:flex;align-items:center;gap:6px;font:inherit;text-align:left;background:rgba(205,182,132,.93);border:1.2px solid #2b190b;padding:4px 7px;color:#2b190b;box-shadow:0 2px 6px rgba(0,0,0,.5)}.schild svg{width:18px;height:18px;flex:none}.schild span{flex:1;min-width:0}.schild b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.schild small{display:block;font-size:11px;color:#5d3f1f}.schild .bal{margin-top:2px}
+button.kat{display:flex;justify-content:space-between;align-items:baseline;width:100%;font:inherit;font-weight:700;font-size:16px;background:rgba(124,36,23,.1);border:1px solid rgba(43,25,11,.5);color:#2b190b;padding:8px 10px;margin:8px 0 2px;text-align:left}button.kat small{font-size:12px;color:#5d3f1f;font-weight:600}
 .bal.voll{width:100%;align-self:stretch;margin:3px 4px 0}
 #feld{position:relative;flex:1;overflow:hidden;margin:-8px 0}
 #cv{position:absolute;left:0;top:0}
 #bossbar{display:none;position:absolute;left:12px;right:12px;top:14px;text-align:center;color:#f0d9a0;font-size:15px;text-shadow:0 1px 3px #000;pointer-events:none}
 #bossbar .bal{height:9px;margin-top:3px;border-color:#140c07;background:rgba(20,10,5,.7)}#bossbar .bal i{background:#b02a14}
-#toasts{position:absolute;left:0;right:0;top:44px;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:4}
+#toasts{position:absolute;left:0;right:0;top:36%;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:4}
 .toast{background:#cdb684;border:1.2px solid #2b190b;padding:6px 12px;font-size:14px;font-weight:600;box-shadow:0 3px 10px rgba(0,0,0,.6);max-width:88%;text-align:center;transition:opacity .5s}
 .toast.gross{background:#7c2417;color:#f3e3b8;font-size:15px}.toast.weg{opacity:0}
 #nav{position:relative;z-index:7;filter:drop-shadow(0 -4px 8px rgba(0,0,0,.6))}
@@ -95,7 +98,7 @@ textarea{width:100%;height:120px;font-family:monospace;font-size:11px;background
   <div id="k-burg"></div>
   <div id="k-res"></div>
  </div></div>
- <div id="feld"><canvas id="cv"></canvas><div id="bossbar"></div><div id="toasts"></div>
+ <div id="feld"><canvas id="cv"></canvas><div id="bossbar"></div><div id="schilder"></div><div id="toasts"></div>
   <div id="blatt-wrap"><div id="blatt" class="perg"><div class="griff"></div><button id="zu">✕</button><div id="inhalt"></div></div></div>
  </div>
  <div id="nav"><div id="nav-in" class="perg">

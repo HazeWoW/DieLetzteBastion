@@ -7,7 +7,7 @@ function start(){
  zackig($('kopf-in'),false,true);zackig($('nav-in'),true,false);zackig($('blatt'),true,false);
  groesse();window.addEventListener('resize',()=>{groesse();kameraZiel()});
  document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>tabOeffnen(b.dataset.t));
- $('zu').onclick=blattZu;$('inhalt').addEventListener('click',klick);$('inhalt').addEventListener('change',e=>{if(e.target.dataset.cfg)cfgAenderung(e);else klick(e)});
+ $('zu').onclick=blattZu;$('schilder').addEventListener('click',e=>{const b=e.target.closest('.schild');if(b){if(b.dataset.t=='held')UI.htab='quests';tabOeffnen(b.dataset.t)}});$('inhalt').addEventListener('click',klick);$('inhalt').addEventListener('change',e=>{if(e.target.dataset.cfg)cfgAenderung(e);else klick(e)});
  $('k-vor').onclick=()=>{S.lauf.auto=!S.lauf.auto;toast(S.lauf.auto?'Vorrücken: Nach jeder Stufe geht es weiter':'Halten: Die Stufe wird wiederholt');speichern();kopfAktualisieren()};
  $('k-zur').onclick=()=>{if(S.lauf.stufe>1){S.lauf.auto=false;RT.gegner=RT.gegner.filter(e=>e.typ!='boss');RT.boss=null;neueStufe(S.lauf.stufe-1);toast('Eine Stufe zurück, Vorrücken angehalten');speichern();kopfAktualisieren()}};
  V.cv.addEventListener('click',tippFeld);

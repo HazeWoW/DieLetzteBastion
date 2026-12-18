@@ -37,9 +37,13 @@ function kopfAktualisieren(){const L=S.lauf,b=Math.max(1,Math.round(C('bossAlle'
  $('k-timer').style.width=Math.min(100,L.timer/stufenDauer()*100)+'%';
  $('k-vor').textContent=L.auto?'▶ Vorrücken':'⏸ Halten';$('k-vor').classList.toggle('aus',!L.auto);
  $('k-zur').disabled=L.stufe<=1;
- const r=L.res;$('k-res').innerHTML=['gold','holz','stein','eisen','wissen'].map(k=>`<span>${ICO[k]}${fmt(r[k])}</span>`).join(''); burgAnzeige();
+ const r=L.res;$('k-res').innerHTML=['gold','holz','stein','eisen','wissen'].map(k=>`<span>${ICO[k]}${fmt(r[k])}</span>`).join(''); burgAnzeige();infoSchilder();
  const bb=$('bossbar');if(RT.boss&&!RT.boss.tot){bb.style.display='block';bb.innerHTML=`<b>${RT.boss.name}</b>${balken(RT.boss.hp/RT.boss.max,'boss')}`}else bb.style.display='none'}
 
+function infoSchilder(){const L=S.lauf,a=L.forschung.aktiv,q=L.quests.aktiv,now=Date.now();let h='';
+ if(a){const f=FORSCHUNG.find(x=>x.key==a.key),rest=(a.ende-now)/1000;h+=`<button class="schild" data-t="forschung">${ICO.forsch}<span><b>${f.name} ${fl(a.key)+1}</b><small>noch ${fz(rest)}</small>${balken(1-rest/a.dauer,'duenn')}</span></button>`}
+ if(q){const rest=(q.ende-now)/1000;h+=`<button class="schild" data-t="held">${ICO.held}<span><b>${q.name}</b><small>noch ${fz(rest)}</small>${balken(1-rest/q.dauer,'duenn')}</span></button>`}
+ const el=$('schilder');if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}el.style.top=(RT.boss&&!RT.boss.tot?54:8)+'px'}
 function burgAnzeige(){const L=S.lauf,bm=burgMax(),now=Date.now();RT.bv=RT.bv||[];RT.bv.push([now,L.burg]);while(RT.bv.length&&now-RT.bv[0][0]>6000)RT.bv.shift();
  let sw=0,sp=2;L.abschnitte.forEach((a,i)=>{const p=a.hp/secMax(i);if(p<sp){sp=p;sw=i}});
  const bresche=L.abschnitte.some(a=>a.bresche),angriff=bresche||(RT.burgZeit&&now-RT.burgZeit<2500);
@@ -83,7 +87,7 @@ function turmHtml(){const[i,sl]=UI.turm,t=S.lauf.tuerme[i][sl];if(!t){UI.turm=nu
  h+=`<div class="zeile"><span>Erfahrung ${er.stufe}</span><span class="sub">${fmt(t.xp)} / ${fmt(turmBedarf(t.erf))}</span></div>${balken(er.anteil)}<p class="sub">${er.rest!=null?`noch ca. ${fmt(er.rest)} Schaden bis Erfahrung ${er.stufe+1}`:'Sammelt Erfahrung im Kampf'} · je Stufe +${C('turmErfBonus').toLocaleString('de-DE')} %</p>`;
  if(t.typ=='banner')h+=`<div class="zeile"><span>Stärkt Türme hier und nebenan</span><b>+${pz(bannerBuff(t))}</b></div>`;
  else{h+=`<div class="zeile"><span>Schaden</span><b>${nf(turmDmg(t,i))}</b></div><div class="zeile"><span>Schüsse pro Sekunde</span><b>${(1/turmIv(t)).toLocaleString('de-DE',{maximumFractionDigits:2})}</b></div>`;
-  if(d.rw)h+=`<div class="zeile"><span>Reichweite</span><b>${Math.round(turmRw(t))}</b></div>`;if(bannerMul(i)>1)h+=`<div class="zeile"><span>Banner-Bonus</span><b>+${pz(bannerMul(i)-1)}</b></div>`;if(fl('f_'+t.typ))h+=`<div class="zeile"><span>Forschung</span><b>+${fl('f_'+t.typ)*5} %</b></div>`}
+  if(d.rw)h+=`<div class="zeile"><span>Reichweite</span><b>${Math.round(turmRw(t))} / ${Math.round(turmRwMax(t))}</b></div>`;if(bannerMul(i)>1)h+=`<div class="zeile"><span>Banner-Bonus</span><b>+${pz(bannerMul(i)-1)}</b></div>`;if(fl('f_'+t.typ))h+=`<div class="zeile"><span>Forschung</span><b>+${fl('f_'+t.typ)*5} %</b></div>`}
  h+=`<div class="zeile"><span>Schaden gesamt</span><b>${fmt(t.dmg)}</b></div><div class="zeile"><span>Besiegte Gegner</span><b>${fmt(t.kills)}</b></div>`;
  h+=`<p class="sub">${t.typ=='banner'?'Lernt aus dem Schaden, den die gestärkten Türme austeilen.':'Wird nur im Kampf stärker – je größer sein Anteil am Kill, desto mehr Erfahrung.'}</p>`;
  if(d.dmg&&t.typ!='kessel')h+=`<label class="schalter"><input type="checkbox" data-a="turmzw" ${t.zw?'checked':''}> Folgt der Zielwahl</label>`;
@@ -95,7 +99,7 @@ function heldHtml(){const H=S.lauf.held,Q=S.lauf.quests;let h=`<div class="tabs"
  if(UI.htab=='ausr')return h+ausrHtml();if(UI.htab=='quests')return h+questHtml();
  h+=`<div class="kopfzeile"><canvas id="heldbild" class="ic gr"></canvas><div><h2>Waldläufer</h2><p class="sub">Stufe ${H.lvl}${heldWeg()?' · <span class="rot">auf Quest</span>':''}</p></div></div>`;
  h+=`<div class="zeile"><span>Erfahrung</span><span class="sub">${fmt(H.ep)} / ${fmt(heldEPBedarf(H.lvl))}</span></div>${balken(H.ep/heldEPBedarf(H.lvl))}`;
- h+=`<div class="werte"><div><small>Schaden</small><b>${nf(heldDmg())}</b></div><div><small>Schüsse/s</small><b>${(1/heldIv()).toLocaleString('de-DE',{maximumFractionDigits:2})}</b></div><div><small>Krit</small><b>${pz(heldKrit())}</b></div><div><small>Krit-Schaden</small><b>${Math.round(heldKritMul()*100)} %</b></div></div><div class="zeile"><span>Reichweite</span><b>${Math.round(heldRw())}</b></div>`;
+ h+=`<div class="werte"><div><small>Schaden</small><b>${nf(heldDmg())}</b></div><div><small>Schüsse/s</small><b>${(1/heldIv()).toLocaleString('de-DE',{maximumFractionDigits:2})}</b></div><div><small>Krit</small><b>${pz(heldKrit())}</b></div><div><small>Krit-Schaden</small><b>${Math.round(heldKritMul()*100)} %</b></div></div><div class="zeile"><span>Reichweite</span><b>${Math.round(heldRw())} / ${Math.round(heldRwMax())}</b></div>`;
  h+=`<h3>Attribute ${H.punkte?`<span class="rot">· ${H.punkte} Punkte frei</span>`:''}</h3>`;
  const AWx=AW();for(const[k,n,t]of[['kraft','Kraft','+3 % Schaden'],['geschick','Geschick','+2 % Schusstempo'],['auge','Adlerblick','+0,5 % Krit']])h+=`<div class="eintrag"><div><b>${n} ${H.attr[k]+AWx[k]}</b>${AWx[k]?` <span class="sub">(${H.attr[k]} + ${AWx[k]} Ausrüstung)</span>`:''}<small>${t} je Punkt</small></div>${H.punkte?`<button data-a="attr" data-k="${k}">+</button>`:''}</div>`;
  h+=`<label class="schalter"><input type="checkbox" data-a="heldzw" ${H.zw?'checked':''}> Folgt der Zielwahl</label>`;
@@ -151,11 +155,13 @@ function questHtml(){const Q=S.lauf.quests;let h='';
  h+=`<p class="sub">Fällt die Bastion während einer Quest, gehen 25 % der Beute verloren (höchstens 50 %). Die EP bleiben.</p>`;return h}
 
 
-function forschHtml(){const L=S.lauf,a=L.forschung.aktiv;let h='<h2>Forschung</h2>';
+function forschHtml(){const L=S.lauf,a=L.forschung.aktiv;let h='<h2>Forschung</h2>';S.katOffen=S.katOffen||{};
  if(a){const f=FORSCHUNG.find(x=>x.key==a.key),rest=(a.ende-Date.now())/1000;h+=`<div class="aktiv"><div class="zeile"><b>${f.name} ${fl(a.key)+1}</b><span class="sub">noch ${fz(rest)}</span></div>${balken(1-rest/a.dauer)}</div>`}
  else h+=`<p class="sub">Ein Forschungsplatz frei.</p>`;
- let kat='';for(const f of FORSCHUNG){if(f.kat!=kat){kat=f.kat;h+=`<h3>${kat}</h3>`}const l=fl(f.key),voll=l>=f.max,c=forschKosten(f);if(!c.wissen)delete c.wissen;
-  h+=`<div class="eintrag ${voll?'grau':''}"><div><b>${f.name} <span class="sub">${l}/${f.max}</span></b><small>${f.text}</small>${voll?'<small>Fertig erforscht</small>':`<small>${kostenHtml(c)} · ${fz(forschDauer(f))}</small>`}</div>${voll?'':`<button class="${!a&&leisten(c)?'':'zu'}" data-a="forschen" data-k="${f.key}">${a&&a.key==f.key?'läuft':'Start'}</button>`}</div>`}
+ const kats=[...new Set(FORSCHUNG.map(f=>f.kat))];for(const kat of kats){const fs=FORSCHUNG.filter(f=>f.kat==kat).sort((x,y)=>(fl(x.key)>=x.max)-(fl(y.key)>=y.max)||forschDauer(x)-forschDauer(y));const auf=!!S.katOffen[kat],bereit=fs.filter(f=>fl(f.key)<f.max&&leisten(forschKosten(f))).length;
+  h+=`<button class="kat" data-a="kat" data-k="${kat}"><span>${auf?'▾':'▸'} ${kat}</span><small>${bereit?bereit+' leistbar · ':''}${fs.filter(f=>fl(f.key)<f.max).length} offen</small></button>`;if(!auf)continue;
+  for(const f of fs){const l=fl(f.key),voll=l>=f.max,c=forschKosten(f);if(!c.wissen)delete c.wissen;
+  h+=`<div class="eintrag ${voll?'grau':''}"><div><b>${f.name} <span class="sub">${l}/${f.max}</span></b><small>${f.text}</small>${voll?'<small>Fertig erforscht</small>':`<small>${kostenHtml(c)} · ${fz(forschDauer(f))}</small>`}</div>${voll?'':`<button class="${!a&&leisten(c)?'':'zu'}" data-a="forschen" data-k="${f.key}">${a&&a.key==f.key?'läuft':'Start'}</button>`}</div>`}}
  return h}
 
 function lagerHtml(){const L=S.lauf,st=S.ewig.stats;let h='<h2>Lager</h2><div class="werte res">'+['gold','holz','stein','eisen','wissen'].map(k=>`<div>${ICO[k]}<small>${RESN[k]}</small><b>${fmt(L.res[k])}</b></div>`).join('')+'</div>'+`<div class="zeile"><span>Splitter</span><b>${fmt(L.res.splitter)}</b></div><div class="zeile"><span>Schmiedesteine</span><b>${fmt(L.res.steine)}</b></div>`;
@@ -206,6 +212,7 @@ function klick(e){const b=e.target.closest('[data-a]');if(!b)return;const a=b.da
  case'allezer':{const[n,s]=akt_alleZerlegen(i);toast(`${n} Teile zerlegt, +${s} Splitter`)}break;
  case'qstart':if(akt_questStart(+b.dataset.k))toast('Der Waldläufer bricht auf');else toast('Es läuft schon eine Quest');break;
  case'qabbr':if(UI.qabbr){akt_questAbbruch();UI.qabbr=0}else UI.qabbr=1;break;
+ case'kat':S.katOffen=S.katOffen||{};S.katOffen[b.dataset.k]=!S.katOffen[b.dataset.k];break;
  case'log':UI.log=true;$('inhalt').scrollTop=0;break;
  case'logzu':UI.log=false;break;
  case'abriss':if(UI.abriss){akt_abreissen(...UI.turm);UI.turm=null;UI.abriss=null}else UI.abriss=1;break;
