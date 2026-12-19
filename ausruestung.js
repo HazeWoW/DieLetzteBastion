@@ -78,7 +78,7 @@ function wertText(k,v){const w=WERT[k];return w[1]=='%'?`+${(v).toLocaleString('
 function zerlegWert(t){return Math.max(1,Math.round((1+t.sel*1.5)*(1+t.ilvl/10)+t.plus*2))}
 function verkaufWert(t){return Math.ceil(4*goldMul(t.ilvl)*Math.pow(1+t.sel,1.5)*(1+.2*t.plus))}
 function verbKosten(t){const p=t.plus,f=C('schmiedKosten');return{gold:Math.ceil(30*goldMul(t.ilvl)*Math.pow(p+1,1.5)*(1+t.sel*.5)*f),splitter:Math.ceil((2+p*2)*(1+t.sel*.3)*f),...(p>=3?{steine:Math.ceil((p-2)/2)}:{})}}
-function findeTeil(id){const L=S.lauf;let t=L.inv.find(x=>x.id==id);if(t)return{t,wo:'inv'};for(const k in L.ausr)if(L.ausr[k]&&L.ausr[k].id==id)return{t:L.ausr[k],wo:k};return null}
+function findeTeil(id){const L=S.lauf;let t=L.inv.find(x=>x.id==id);if(t)return{t,wo:'inv'};for(const k in L.ausr)if(L.ausr[k]&&L.ausr[k].id==id)return{t:L.ausr[k],wo:k};return typeof bgFinde=='function'?bgFinde(id):null}
 function akt_anlegen(id,platz){const L=S.lauf,f=findeTeil(id);if(!f||f.wo!='inv')return false;const t=f.t;
  if(!platz){const frei=PLAETZE.filter(p=>p[1]==t.typ&&platzFrei(p));if(!frei.length)return false;const leer=frei.find(p=>!L.ausr[p[0]]);platz=(leer||frei.reduce((a,b)=>(L.ausr[a[0]].sel<=L.ausr[b[0]].sel?a:b)))[0]}
  const p=PLAETZE.find(x=>x[0]==platz);if(!p||p[1]!=t.typ||!platzFrei(p))return false;
@@ -91,7 +91,7 @@ function akt_alleZerlegen(maxSel){const L=S.lauf;let n=0,s=0;L.inv=L.inv.filter(
 
 // ---------- Funde im Kampf ----------
 function kampfBeute(e){const L=S.lauf;
- if(e.typ=='champion'&&Math.random()<C('fundChampion')/100){const m=beute(neuesTeil(L.stufe,{bonus:.05}),'Champion');if(RT.live)toast('Beute: '+m,1)}
+ if(e.typ=='champion'&&Math.random()<C('fundChampion')/100*(bgAktiv('falke')?1.25:1)){const m=beute(neuesTeil(L.stufe,{bonus:.05}),'Champion');if(RT.live)toast('Beute: '+m,1)}
  if(e.typ=='boss'){const n=1+(Math.random()<C('bossZweit')/100?1:0);for(let i=0;i<n;i++){const m=beute(neuesTeil(L.stufe,{min:1,bonus:.3}),e.name);if(RT.live)toast('Beute: '+m,1)}if(Math.random()<.5){L.res.steine+=1+(Math.random()<.3?1:0)}}}
 
 // ---------- Quests ----------
@@ -114,9 +114,9 @@ function akt_questAbbruch(){const Q=S.lauf.quests;if(!Q.aktiv)return false;logEi
 function questAbschluss(now){const L=S.lauf,Q=L.quests,q=Q.aktiv;Q.aktiv=null;const v=1-Math.min(.5,.25*q.faelle);
  L.held.ep+=0;heldEP(q.ep);const gold=Math.ceil(q.gold*v);L.res.gold+=gold;const teile=[];
  for(let i=0;i<q.teile;i++)if(Math.random()<v||v==1)teile.push(beute(neuesTeil(L.hoechste,{bonus:q.bonus}),'Quest'));
- let st=0;for(let i=0;i<q.steine;i++)if(Math.random()<v)st++;L.res.steine+=st;let w=0;if(Math.random()<q.wissen*v){w=1;L.res.wissen++}
+ {const bf=bgQuestFund(q);if(bf)teile.push(bf)}let st=0;for(let i=0;i<q.steine;i++)if(Math.random()<v)st++;L.res.steine+=st;let w=0;if(Math.random()<q.wissen*v){w=1;L.res.wissen++}
  const txt=`Quest „${q.name}“ beendet: +${fmt(q.ep)} EP, +${fmt(gold)} Gold${st?`, +${st} Schmiedestein`:''}${w?', +1 Wissen':''}${teile.length?', '+teile.length+' Teile':''}${q.faelle?` (−${Math.min(50,q.faelle*25)} % Beute)`:''}`;
- zaehle('quest');logEintrag(txt,now);if(RT.live)toast(txt,1);RT.questErgebnis={txt,teile}}
+ zaehle('quest');logEintrag(txt,now);if(RT.live)toast(txt,1);RT.questErgebnis={txt,teile};if(q.sonder)bgBeitritt(q.sonder)}
 function questPrognose(){const now=Date.now();if(RT.prog&&now-RT.prog.t<20000&&RT.prog.st==S.lauf.stufe)return RT.prog.v;
  // Probelauf: eine Stufenlänge ohne den Waldläufer, auf einer Kopie des Spielstands
  const S0=S,rt={g:RT.gegner,b:RT.boss,acc:RT.acc,cp:RT.champPlan,w:RT.wirk,cd:RT.turmCd,hc:RT.heldCd,sk:RT.skillCd,f:RT.fokus,aw:RT.aw,live:RT.live,sz:RT.simZeit,ba:RT.burgAngriff,bz:RT.burgZeit,n:RT.nacht,ql:RT.questErgebnis};

@@ -38,6 +38,7 @@ function tippFeld(ev){const r=V.cv.getBoundingClientRect(),x=(ev.clientX-r.left)
  {let best=null,bd=1e9;for(const e of RT.gegner){if(e.tot)continue;const hh=hoehe(e),w=Math.max(14,(e.typ=='boss'?60*BOSSE[e.bnr].k:GEGNER[e.typ].breit)*tiefenK(e.y)*.55);const cy=e.y-hh/2;const dx=x-e.x,dy=y-cy;
   if(Math.abs(dx)<=w+10&&Math.abs(dy)<=hh/2+12){const d=dx*dx+dy*dy;if(d<bd){bd=d;best=e}}}
   if(best){RT.fokus=RT.fokus===best?null:best;toast(RT.fokus?`Fokus: ${best.typ=='boss'?best.name:GEGNER[best.typ].name}`:'Fokus aufgehoben');return}}
+ for(const k of BG().einsatz){if(!k||!bgAktiv(k)||k=='falke')continue;const P=BEGL[k];if(Math.abs(x-P.x)<14&&y>P.y-50&&y<P.y+6){tabOeffnen('held');UI.htab='begl';UI.bg=k;blattRender(true);return}}
  if(Math.abs(x-HELD_X)<20&&y>HELD_Y-75&&y<HELD_Y+6){tabOeffnen('held');return}
  if(y>548&&y<700){let si=SEK.findIndex(s=>x>=s.x&&x<s.x+s.w);if(si<0)si=x<195?0:4;
   // Turm angetippt?

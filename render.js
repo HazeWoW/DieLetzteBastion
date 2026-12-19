@@ -114,6 +114,7 @@ function zeichnen(t){
  if(RT.fokus&&!RT.fokus.tot){const e=RT.fokus,h=hoehe(e),w=Math.max(18,(e.typ=='boss'?60*BOSSE[e.bnr].k:GEGNER[e.typ].breit)*tiefenK(e.y)*.6),p=1+Math.sin(t*6)*.08;g.strokeStyle='#e0301a';g.lineWidth=2.2;g.beginPath();g.ellipse(e.x,e.y,w*p,w*.32*p,0,0,7);g.stroke();const y=e.y-h-(e.typ=='boss'?4:20);P([[e.x,y+9],[e.x-6,y],[e.x+6,y]],'#e0301a',1.2)}else RT.fokus=null;
  for(const e of RT.gegner){if(e.tot||e.typ=='boss')continue;const h=hoehe(e),w=e.typ=='champion'?40:Math.max(14,GEGNER[e.typ].breit*tiefenK(e.y)*.8);hpBar(e.x,e.y-h-6,w,e.hp/e.max,e.typ=='champion'?'#d08a1e':'#a52a17');if(e.typ=='champion')T('Champion',e.x,e.y-h-10,12,NIGHT?'#f0d9a0':'#2a1508','center')}
  if(!heldWeg()){g.save();at(HELD_X,HELD_Y,1,()=>heroFig(RT.heldRec>0?1:0,heldFarben()));g.restore()}
+ bgZeichnen(t);
  S.lauf.abschnitte.forEach((a,i)=>{const s=SEK[i],x=Math.max(6,s.x+8),w=Math.min(384,s.x+s.w-8)-x,p=a.hp/secMax(i),y=680;g.fillStyle='rgba(16,9,4,.92)';g.fillRect(x-1.5,y-1.5,w+3,10);g.fillStyle='#463420';g.fillRect(x,y,w,7);g.fillStyle=p<.3?'#d0401a':'#b8953f';g.fillRect(x,y,w*p,7);if(a.bresche&&Math.sin(t*8)>-.3){const cx=x+w/2;P([[cx,y-22],[cx-10,y-5],[cx+10,y-5]],'#c0301a',1.4);T('!',cx,y-8,13,'#fff2d0','center')}});
 }
 function miniBild(cv,fn,s=1,dy=0){const x=cv.getContext('2d'),d=Math.min(window.devicePixelRatio||1,2);cv.width=cv.clientWidth*d||60*d;cv.height=cv.clientHeight*d||54*d;x.setTransform(d,0,0,d,0,0);x.lineJoin=x.lineCap='round';const og=g,ogs=glowSink,oj=JIT;g=x;glowSink=null;JIT=0;at(cv.width/d/2,cv.height/d-6+dy,s,fn);g=og;glowSink=ogs;JIT=oj}
@@ -128,7 +129,8 @@ function geschossZeichnen(p){const q=Math.min(1,p.t/p.d),dx=p.x1-p.x0,dy=p.y1-p.
   g.save();g.translate(x,y);g.rotate(a);L(-l,0,0,0,INK,w+1.2);L(-l,0,-3,0,p.art=='bolzen'?'#8f8a82':'#c9a46a',w*.55);
   P([[2,0],[-5,-w*1.2],[-4,0],[-5,w*1.2]],'#e8e2d0',.8);P([[-l,0],[-l-5,-w*1.3],[-l+5,0]],'#a8301c',.6);P([[-l,0],[-l-5,w*1.3],[-l+5,0]],'#f0e6c8',.6);g.restore()}
  else if(p.art=='stein'||p.art=='fels'){for(let i=1;i<5;i++){const[u,v]=pos(Math.max(0,q-i*.035));E(u,v,4.5-i*.6,4-i*.6,`rgba(60,48,36,${.45-i*.08})`,0)}const r=p.art=='fels'?6:5;E(x,y,r,r*.9,'#9a9080',1.4);E(x-1.5,y-1.5,r*.35,r*.3,'#c9c0ae',0)}
- else if(p.art=='feuer'){for(let i=1;i<7;i++){const[u,v]=pos(Math.max(0,q-i*.03));g.fillStyle=`rgba(240,110,30,${.5-i*.06})`;g.beginPath();g.arc(u,v,5-i*.5,0,7);g.fill()}E(x,y,5,5,'#ffcf5a',1);E(x,y,2.4,2.4,'#fff4c0',0);gl0(x,y,60,.7)}}
+ else if(p.art=='feuer'){for(let i=1;i<7;i++){const[u,v]=pos(Math.max(0,q-i*.03));g.fillStyle=`rgba(240,110,30,${.5-i*.06})`;g.beginPath();g.arc(u,v,5-i*.5,0,7);g.fill()}E(x,y,5,5,'#ffcf5a',1);E(x,y,2.4,2.4,'#fff4c0',0);gl0(x,y,60,.7)}
+ else if(p.art=='licht')bgLicht(p,x,y)}
 function trefferZeichnen(f){const q=1-f.t/.35;
  if(f.a=='stein'||f.a=='fels'){g.strokeStyle=`rgba(90,70,45,${.7*(1-q)})`;g.lineWidth=2;g.beginPath();g.ellipse(f.x,f.y,6+q*18,3+q*8,0,0,7);g.stroke();for(let i=0;i<5;i++){const w=i*1.26;E(f.x+Math.cos(w)*q*14,f.y-Math.sin(w)*q*10-q*6,2,2,`rgba(120,100,70,${1-q})`,0)}}
  else if(f.a=='feuer'){g.fillStyle=`rgba(255,140,40,${.8*(1-q)})`;g.beginPath();g.arc(f.x,f.y,4+q*16,0,7);g.fill();gl0(f.x,f.y,50,1-q)}

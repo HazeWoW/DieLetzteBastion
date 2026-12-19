@@ -110,6 +110,7 @@ function auftragDef(art,typ,id){const L=S.lauf,f=werkF(),g=goldMul(L.hoechste),d
  if(art=='ruestung')return{name:TYP[typ].n,dauer:2*d,kosten:{eisen:c(20*f),splitter:c(10*C('auftragKosten')),gold:c(80*g*C('auftragKosten'))}};
  if(art=='schmuck')return{name:TYP[typ].n,dauer:3*d,kosten:{eisen:c(10*f),perlen:2,splitter:c(15*C('auftragKosten')),gold:c(120*g*C('auftragKosten'))}};
  if(art=='waffe')return{name:TYP[typ].n,dauer:2*d,kosten:{holz:c(30*f),eisen:c(10*f),splitter:c(10*C('auftragKosten')),gold:c(80*g*C('auftragKosten'))}};
+ if(art=='begl')return{name:TYP[typ].n,dauer:2.5*d,kosten:{eisen:c(15*f),holz:c(15*f),splitter:c(12*C('auftragKosten')),gold:c(100*g*C('auftragKosten'))}};
  if(art=='aufwerten'){const fd=findeTeil(id);if(!fd)return null;const t=fd.t;return{name:`${teilName(t)} auf +${t.plus+1}`,dauer:(1+t.plus*.3)*d,kosten:{steine:1+Math.floor(t.plus/2),gold:c(50*goldMul(t.ilvl)*(t.plus+1)*C('auftragKosten'))}}}}
 function hatKosten(k){const L=S.lauf,Si=sied();for(const r in k){const v=r=='perlen'?Si.lager.perlen:(L.res[r]||0);if(v<k[r])return false}return true}
 function zahleKosten(k,f=1){const L=S.lauf,Si=sied();for(const r in k){if(r=='perlen')Si.lager.perlen-=k[r]*f;else L.res[r]-=k[r]*f}}
@@ -121,6 +122,7 @@ function auftragFertig(beruf,o,b){const Si=sied(),L=S.lauf;zaehle('werk');Si.auf
  const bonus=Math.min(.4,.05+.01*b.erf);
  if(o.art=='stein'){L.res.steine++;txt=`${b.name} hat einen Schmiedestein fertig`}
  else if(o.art=='aufwerten'){const fd=findeTeil(o.id);if(fd&&fd.t.plus<10){fd.t.plus++;RT.aw=null;txt=`${b.name}: ${teilName(fd.t)} ist jetzt +${fd.t.plus}`}else txt=`${b.name}: Teil zum Aufwerten nicht mehr da`}
+ else if(o.art=='begl'){txt=`${b.name} hat geschmiedet: `+beute(neuesBTeil(L.hoechste,{typ:o.typ,bonus}),BERUF[beruf].n)}
  else{txt=`${b.name} hat geschmiedet: `+beute(neuesTeil(L.hoechste,{typ:o.typ,bonus}),BERUF[beruf].n)}
  logEintrag(txt,RT.simZeit);if(RT.live)toast(txt,1)}
 
@@ -157,7 +159,8 @@ function werkWahlHtml(){const beruf=UI.werkWahl,Si=sied();let h=`<button class="
  const zeile=(art,typ,id,titel)=>{const d=auftragDef(art,typ,id);if(!d)return'';return`<div class="eintrag"><div><b>${titel||d.name}</b><small>${kostenHtml2(d.kosten)} · ${fz(d.dauer*3600)}</small></div><button class="${hatKosten(d.kosten)?'':'zu'}" data-a="bestellen" data-k="${art}" data-t="${typ||''}" data-i="${id||0}">Los</button></div>`};
  if(beruf=='schmied'){h+=zeile('stein',null,null,'Schmiedestein');h+='<h3>Rüstung</h3><p class="sub">Seltenheit wird beim Fertigstellen ausgewürfelt. Mit mehr Erfahrung wird sie besser.</p>';for(const t of RUEST_TYPEN)h+=zeile('ruestung',t);
   h+='<h3>Schmuck</h3>';for(const t of SCHMUCK_TYPEN)h+=zeile('schmuck',t);
-  h+='<h3>Aufwerten</h3><p class="sub">+10 % auf alle Werte je Stufe, bis +10.</p>';const L=S.lauf,alle=[...Object.values(L.ausr).filter(Boolean),...L.inv].filter(t=>t.plus<10).sort((a,b)=>b.sel-a.sel);
+  if(bgListe().length){h+='<h3>Begleiter</h3>';for(const[,t]of BPLATZ)h+=zeile('begl',t)}
+  h+='<h3>Aufwerten</h3><p class="sub">+10 % auf alle Werte je Stufe, bis +10.</p>';const L=S.lauf,alle=[...Object.values(L.ausr).filter(Boolean),...bgAusrAlle(),...L.inv].filter(t=>t.plus<10).sort((a,b)=>b.sel-a.sel);
   for(const t of alle.slice(0,40))h+=zeile('aufwerten',null,t.id,`<span style="color:${SEL_FARBE[t.sel]}">${teilName(t)}${t.plus?' +'+t.plus:''}</span>`);if(!alle.length)h+='<p class="sub">Keine Teile.</p>'}
  else{h+='<p class="sub">Seltenheit wird beim Fertigstellen ausgewürfelt.</p>';for(const t of WAFFEN_TYPEN)h+=zeile('waffe',t)}
  return h}

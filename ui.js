@@ -55,14 +55,14 @@ function burgAnzeige(){const L=S.lauf,bm=burgMax(),now=Date.now();RT.bv=RT.bv||[
  el.innerHTML=`${ICO.burg}<span class="bl">Burg</span><div class="bb"><i style="width:${Math.max(0,L.burg/bm*100)}%"></i><em>${txt}</em></div><span class="sw ${sp<.3?'rot':''}">${bresche?'Bresche: '+SEK[L.abschnitte.findIndex(a=>a.bresche)].kurz:'Schwächste: '+SEK[sw].kurz+' '+Math.round(sp*100)+' %'}</span>`}
 
 // ---------- Blatt ----------
-function tabOeffnen(t,sek){if(UI.tab===t&&sek===undefined){blattZu();return}UI.tab=t;UI.turm=null;UI.bau=null;UI.verw=false;UI.zw=false;UI.log=false;UI.mb=false;UI.auf=false;UI.platz=null;UI.item=null;UI.inv=false;UI.anwerben=false;UI.werkWahl=null;UI.tasche=null;UI.abriss=null;if(sek!==undefined)UI.sek=sek;
+function tabOeffnen(t,sek){if(UI.tab===t&&sek===undefined){blattZu();return}UI.tab=t;UI.turm=null;UI.bau=null;UI.verw=false;UI.zw=false;UI.log=false;UI.mb=false;UI.auf=false;UI.bg=null;UI.bgItem=null;UI.bgPlatz=null;UI.qwahl=null;UI.platz=null;UI.item=null;UI.inv=false;UI.anwerben=false;UI.werkWahl=null;UI.tasche=null;UI.abriss=null;if(sek!==undefined)UI.sek=sek;
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('an',b.dataset.t===t));$('blatt').classList.add('offen');$('inhalt').scrollTop=0;blattRender(true);setTimeout(kameraZiel,30);setTimeout(kameraZiel,320)}
 function blattZu(){UI.tab=null;$('blatt').classList.remove('offen');document.querySelectorAll('#nav button').forEach(b=>b.classList.remove('an'));setTimeout(kameraZiel,10)}
 function blattRender(force){if(!UI.tab)return;if(!force&&(UI.verw||(UI.tab=='mehr'&&!UI.auf)))return;const el=$('inhalt'),st=el.scrollTop;
  el.innerHTML=({mauer:mauerHtml,held:heldHtml,forschung:forschHtml,lager:lagerHtml,siedlung:siedlungHtml,mehr:mehrHtml})[UI.tab]();el.scrollTop=st;
  const hb=$('heldbild');if(hb)miniBild(hb,()=>heroFig(0,heldFarben()),.62);
  el.querySelectorAll('canvas[data-mb]').forEach(c=>{const k=c.dataset.mb,f={ork:()=>orc(0),warg:()=>warg(),schwarzork:()=>dark(0),troll:()=>troll(),ramme:()=>ram(),katapult:()=>kata(0),champion:()=>dark(1),boss:()=>dark(1,'asche')}[k];miniBild(c,f,{troll:.42,ramme:.62,katapult:.62,warg:.85,boss:.48,champion:.5,schwarzork:.52}[k]||.72)});
- el.querySelectorAll('canvas[data-turm]').forEach(c=>{const typ=c.dataset.turm;miniBild(c,()=>TURM_ZEICHNUNG[typ](0,RT.t),typ=='banner'?.85:1.05)})}
+ bgBilder(el);el.querySelectorAll('canvas[data-turm]').forEach(c=>{const typ=c.dataset.turm;miniBild(c,()=>TURM_ZEICHNUNG[typ](0,RT.t),typ=='banner'?.85:1.05)})}
 
 function mauerHtml(){const L=S.lauf;if(UI.zw)return zielHtml();
  if(UI.bau)return bauHtml();if(UI.turm)return turmHtml();
@@ -99,8 +99,8 @@ function turmHtml(){const[i,sl]=UI.turm,t=S.lauf.tuerme[i][sl];if(!t){UI.turm=nu
 function zielHtml(){const Z=S.lauf.ziel;let h=`<button class="zurueck" data-a="zwzu">‹ Mauer</button><h2>Zielwahl</h2><p class="sub">Türme mit „Folgt der Zielwahl“ und der Waldläufer schießen zuerst auf die oberste aktive Gegnerart in Reichweite. Sonst auf den Gegner, der der Mauer am nächsten ist.</p><p class="sub">Tipp: Einen Gegner im Bild antippen setzt den Fokus für alle Schützen.</p>`;
  Z.liste.forEach((typ,n)=>{h+=`<div class="eintrag"><label class="schalter voll"><input type="checkbox" data-a="zwan" data-k="${typ}" ${Z.an[typ]?'checked':''}> <b>${n+1}. ${typ=='boss'?'Bosse':GEGNER[typ].name}</b></label><button data-a="zwhoch" data-i="${n}" class="${n?'':'zu'}">▲</button><button data-a="zwrunter" data-i="${n}" class="${n<Z.liste.length-1?'':'zu'}">▼</button></div>`});
  const n=S.lauf.tuerme.flat().filter(t=>t&&t.zw).length;h+=`<p class="sub">${n} Türme folgen der Zielwahl${S.lauf.held.zw?', der Waldläufer auch':''}.</p>`;return h}
-function heldHtml(){const H=S.lauf.held,Q=S.lauf.quests;let h=`<div class="tabs">${[['werte','Werte'],['ausr','Ausrüstung'],['quests','Quests'+(Q.angebote.length?' ('+Q.angebote.length+')':'')]].map(([k,n])=>`<button data-a="htab" data-k="${k}" class="${UI.htab==k?'an':''}">${n}</button>`).join('')}</div>`;
- if(UI.htab=='ausr')return h+ausrHtml();if(UI.htab=='quests')return h+questHtml();
+function heldHtml(){const H=S.lauf.held,Q=S.lauf.quests;let h=`<div class="tabs">${[['werte','Werte'],['ausr','Ausrüstung'],['quests','Quests'+(Q.angebote.length?' ('+Q.angebote.length+')':'')],['begl','Begleiter']].map(([k,n])=>`<button data-a="htab" data-k="${k}" class="${UI.htab==k?'an':''}">${n}</button>`).join('')}</div>`;
+ if(UI.htab=='ausr')return h+ausrHtml();if(UI.htab=='begl')return h+beglHtml();if(UI.htab=='quests')return h+questHtml();
  h+=`<div class="kopfzeile"><canvas id="heldbild" class="ic gr"></canvas><div><h2>Waldläufer</h2><p class="sub">Stufe ${H.lvl}${heldWeg()?' · <span class="rot">auf Quest</span>':''}</p></div></div>`;
  h+=`<div class="zeile"><span>Erfahrung</span><span class="sub">${fmt(H.ep)} / ${fmt(heldEPBedarf(H.lvl))}</span></div>${balken(H.ep/heldEPBedarf(H.lvl))}`;
  h+=`<div class="werte"><div><small>Schaden</small><b>${nf(heldDmg())}</b></div><div><small>Schüsse/s</small><b>${(1/heldIv()).toLocaleString('de-DE',{maximumFractionDigits:2})}</b></div><div><small>Krit</small><b>${pz(heldKrit())}</b></div><div><small>Krit-Schaden</small><b>${Math.round(heldKritMul()*100)} %</b></div></div><div class="zeile"><span>Reichweite</span><b>${Math.round(heldRw())} / ${Math.round(heldRwMax())}</b></div>`;
@@ -137,8 +137,8 @@ function platzHtml(){const L=S.lauf,p=PLAETZE.find(x=>x[0]==UI.platz),t=L.ausr[p
  for(const x of pass){const v=vergleich(x,p[0]);h+=`<div class="vgl ${v>.005?'gruen':v<-.005?'rot':''}">${v>=0?'+':'−'}${Math.abs(v*100).toLocaleString('de-DE',{maximumFractionDigits:1})} % Kampfwert</div>`+teilHtml(x,true,p[0])}if(!pass.length)h+='<p class="sub">Keine. Ausrüstung gibt es von Champions, Bossen und Quests.</p>';return h}
 function invHtml(){const L=S.lauf;let h=`<button class="zurueck" data-a="invzu">‹ Ausrüstung</button><h2>Inventar ${L.inv.length} / ${invMax()}</h2>`;
  h+=`<div class="chips">${[0,1,2].map(v=>`<button data-a="allezer" data-i="${v}">Alle bis ${SEL[v]} zerlegen</button>`).join('')}</div>`;
- for(const x of L.inv.slice().sort((a,b)=>b.sel-a.sel||b.ilvl-a.ilvl)){const v=vergleich(x);h+=`<div class="vgl ${v>.005?'gruen':v<-.005?'rot':''}">${v>=0?'+':'−'}${Math.abs(v*100).toLocaleString('de-DE',{maximumFractionDigits:1})} % Kampfwert (bester Platz)</div>`+teilHtml(x,true)}if(!L.inv.length)h+='<p class="sub">Leer.</p>';return h}
-function itemHtml(){const L=S.lauf,f=findeTeil(UI.item);if(!f){UI.item=null;return ausrHtml()}const t=f.t,an=f.wo!='inv';
+ h+=`<div class="chips">${[['alle','Alle'],['held','Waldläufer'],['begl','Begleiter']].map(([k,n])=>`<button data-a="invf" data-k="${k}" class="${(UI.invF||'alle')==k?'an':''}">${n}</button>`).join('')}</div>`;for(const x of L.inv.filter(x=>!UI.invF||UI.invF=='alle'||(UI.invF=='begl')==istBTeil(x)).sort((a,b)=>b.sel-a.sel||b.ilvl-a.ilvl)){if(istBTeil(x)){h+=`<div class="vgl">Begleiter-Teil</div>`+teilHtml(x,true);continue}const v=vergleich(x);h+=`<div class="vgl ${v>.005?'gruen':v<-.005?'rot':''}">${v>=0?'+':'−'}${Math.abs(v*100).toLocaleString('de-DE',{maximumFractionDigits:1})} % Kampfwert (bester Platz)</div>`+teilHtml(x,true)}if(!L.inv.length)h+='<p class="sub">Leer.</p>';return h}
+function itemHtml(){const L=S.lauf,f=findeTeil(UI.item);if(!f){UI.item=null;return ausrHtml()}const t=f.t,an=f.wo!='inv';if(istBTeil(t))return bgItemHtml(f);
  let h=`<button class="zurueck" data-a="itemzu">‹ Zurück</button>`+teilHtml(t,false);
  if(an)h+=`<p class="sub">Angelegt: ${PLATZ_NAME[f.wo]||TYP[t.typ].n}</p>`;
  if(!an){const ziel=UI.itemPlatz||(PLAETZE.find(p=>p[1]==t.typ&&platzFrei(p)&&!L.ausr[p[0]])||PLAETZE.find(p=>p[1]==t.typ&&platzFrei(p))||[])[0];const alt=ziel&&L.ausr[ziel];
@@ -150,12 +150,12 @@ function itemHtml(){const L=S.lauf,f=findeTeil(UI.item);if(!f){UI.item=null;retu
   h+=`<button class="klein" data-a="verk" data-k="${t.id}">${UI.aktion=='verk'+t.id?'Wirklich verkaufen? Nochmal tippen':`Verkaufen (+${fmt(verkaufWert(t))} Gold)`}</button>`}
  return h}
 // ---------- Quests ----------
-function questHtml(){const Q=S.lauf.quests;let h='';
+function questHtml(){const Q=S.lauf.quests;let h=bgQuestHtml();
  if(Q.aktiv){const q=Q.aktiv,rest=(q.ende-Date.now())/1000;h+=`<div class="aktiv"><div class="zeile"><b>${q.name}</b><span class="sub">noch ${fz(rest)}</span></div>${balken(1-rest/q.dauer)}<small>Der Waldläufer ist unterwegs und fehlt an der Mauer.${q.faelle?` <span class="rot">Bastion ${q.faelle}× gefallen: −${Math.min(50,q.faelle*25)} % Beute</span>`:''}</small><button class="klein" data-a="qabbr">${UI.qabbr?'Wirklich abbrechen? Keine Beute – nochmal tippen':'Quest abbrechen'}</button></div>`}
  else h+='<p class="sub">Der Waldläufer ist an der Mauer.</p>';
  const pr=questPrognose();h+=`<p class="sub">Ohne den Waldläufer: Mauer <b class="${pr[1]}">${pr[0]}</b> (auf Stufe ${S.lauf.stufe}).</p>`;
  h+=`<h3>Angebote ${Q.angebote.length} / ${C('questPlaetze')}</h3>`;
- for(const q of Q.angebote){h+=`<div class="eintrag"><div><b>${q.name}</b><small>${fz(q.dauer)} · +${fmt(q.ep)} EP · +${fmt(q.gold)} Gold${q.teile?` · ${q.teile} Ausrüstung`:''}${q.steine?` · ${q.steine} Schmiedestein`:''}${q.wissen?` · Chance auf Wissen`:''}</small></div><button class="${Q.aktiv?'zu':''}" data-a="qstart" data-k="${q.id}">Start</button></div>`}
+ for(const q of Q.angebote){h+=`<div class="eintrag"><div><b>${q.name}</b><small>${fz(q.dauer)} · +${fmt(q.ep)} EP · +${fmt(q.gold)} Gold${q.teile?` · ${q.teile} Ausrüstung`:''}${q.steine?` · ${q.steine} Schmiedestein`:''}${q.wissen?` · Chance auf Wissen`:''}</small></div><button class="${Q.aktiv&&!bgListe().some(k=>!bgUnterwegs(k))?'zu':''}" data-a="qstart" data-k="${q.id}">Start</button></div>`;if(UI.qwahl==q.id)h+=`<p class="sub">Wer geht?</p>`+bgWerHtml(q)}
  if(!Q.angebote.length)h+='<p class="sub">Keine Angebote.</p>';
  h+=`<p class="sub">${Q.naechste?`Nächste Quest in ${fz((Q.naechste-Date.now())/1000)}`:'Alle Plätze belegt – neue Quests kommen erst, wenn ein Platz frei wird.'}</p>`;
  h+=`<p class="sub">Fällt die Bastion während einer Quest, gehen 25 % der Beute verloren (höchstens 50 %). Die EP bleiben.</p>`;return h}
@@ -188,7 +188,7 @@ function verwHtml(){let h=`<button class="zurueck" data-a="zurueckMehr">‹ Mehr
  h+=`<button class="klein" data-a="cfgReset">Alle Werte auf Standard</button>`;return h}
 
 // ---------- Klicks ----------
-function klick(e){const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i,sl=+b.dataset.s;let neu=true;if(typeof klickAuftraege=='function'&&klickAuftraege(a,b)){blattRender(true);return}
+function klick(e){const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i,sl=+b.dataset.s;let neu=true;if((typeof klickAuftraege=='function'&&klickAuftraege(a,b))||(typeof klickBegl=='function'&&klickBegl(a,b))){blattRender(true);return}
  switch(a){
  case'sek':UI.sek=i;break;
  case'mauerUp':if(!akt_mauer(i))toast('Nicht genug Rohstoffe');break;
@@ -216,7 +216,7 @@ function klick(e){const b=e.target.closest('[data-a]');if(!b)return;const a=b.da
  case'verk':if(UI.aktion=='verk'+b.dataset.k){const f=findeTeil(+b.dataset.k);const g=f?verkaufWert(f.t):0;if(akt_verkaufen(+b.dataset.k)){toast(`+${fmt(g)} Gold`);UI.item=null}UI.aktion=null}else UI.aktion='verk'+b.dataset.k;break;
  case'autozer':S.lauf.autoZer=i;break;
  case'allezer':{const[n,s]=akt_alleZerlegen(i);toast(`${n} Teile zerlegt, +${s} Splitter`)}break;
- case'qstart':if(akt_questStart(+b.dataset.k))toast('Der Waldläufer bricht auf');else toast('Es läuft schon eine Quest');break;
+ case'qstart':{const id=+b.dataset.k;if(bgListe().some(k=>!bgUnterwegs(k))){UI.qwahl=UI.qwahl==id?null:id}else if(akt_questStart(id))toast('Der Waldläufer bricht auf');else toast('Es läuft schon eine Quest')}break;
  case'qabbr':if(UI.qabbr){akt_questAbbruch();UI.qabbr=0}else UI.qabbr=1;break;
  case'kat':S.katOffen=S.katOffen||{};S.katOffen[b.dataset.k]=!S.katOffen[b.dataset.k];break;
  case'stab':UI.stab=b.dataset.k;UI.anwerben=false;UI.werkWahl=null;break;
@@ -235,6 +235,9 @@ function klick(e){const b=e.target.closest('[data-a]');if(!b)return;const a=b.da
  case'tschw':{const t=taschen()[i];t.schwelle=Math.max(10,Math.min(90,t.schwelle+(+b.dataset.k)))}break;
  case'mb':UI.mb=true;$('inhalt').scrollTop=0;break;
  case'mbzu':UI.mb=false;break;
+ case'invf':UI.invF=b.dataset.k;break;
+ case'bgitan':if(akt_bgAnlegen(+b.dataset.k,b.dataset.t)){toast('Angelegt');UI.item=null}else toast('Geht nicht');break;
+ case'bgitab':{const[,k,p]=b.dataset.k.split(':');if(akt_bgAblegen(k,p))toast('Abgelegt');else toast('Inventar voll')}break;
  case'hspez':if(UI.aktion=='hs'+b.dataset.k){S.lauf.held.spez=b.dataset.k;RT.aw=null;UI.aktion=null;logEintrag(`Der Waldläufer wird ${HSPEZ[b.dataset.k].n}`);toast(`Spezialisierung: ${HSPEZ[b.dataset.k].n}`,1)}else UI.aktion='hs'+b.dataset.k;break;
  case'tspez':{const t=S.lauf.tuerme[UI.turm[0]][UI.turm[1]],k=b.dataset.k,ix=k=='a'?0:1;if(UI.aktion=='ts'+ix){t.spez=k;UI.aktion=null;RT.dirty=true;toast(`Spezialisierung: ${TSPEZ[t.typ][ix][0]}`,1)}else UI.aktion='ts'+ix}break;
  case'log':UI.log=true;$('inhalt').scrollTop=0;break;
@@ -291,3 +294,10 @@ function monsterHtml(){const st=S.ewig.stats.kills;let h=`<button class="zurueck
  for(const k of MB_REIHE){const n=st[k]||0,s=mbStufeVon(n),nx=mbNaechste(n),vor=s?(s<=MB_SCHWELLEN.length?([0,...MB_SCHWELLEN][s-1+1-1]||0):0):0;
   h+=`<div class="teil" style="border-color:rgba(43,25,11,.5)"><div class="kopfzeile"><canvas data-mb="${k}" class="ic gr"></canvas><div class="voll"><div class="zeile"><b>${k=='boss'?'Bosse':GEGNER[k].name}</b><span class="sub">Stufe ${s}</span></div><small>${MB_TEXT[k]}</small><div class="zeile"><span class="sub">${fmt(n)} / ${fmt(nx)} Kills</span><b>+${nf(s*C('monsterBonus'))} %</b></div>${balken(n/nx,'duenn')}</div></div></div>`}
  return h}
+
+function bgItemHtml(f){const t=f.t,an=f.wo!='inv',L=S.lauf;let h=`<button class="zurueck" data-a="itemzu">‹ Zurück</button>`+teilHtml(t,false);const p=BPLATZ.find(x=>x[1]==t.typ)[0];
+ if(an){h+=`<p class="sub">Angelegt bei ${BEGL[f.k].n} (${bPlatzName(f.k,f.p)})</p><button class="klein" data-a="bgitab" data-k="${f.wo}">Ablegen</button>`;return h}
+ const liste=bgListe();if(!liste.length)h+='<p class="sub">Noch kein Begleiter, der es tragen kann.</p>';
+ for(const k of liste){const alt=BG().hat[k].ausr[p];h+=`<div class="eintrag"><div><b>${BEGL[k].n}</b><small>${bPlatzName(k,p)}: ${alt?`<span style="color:${SEL_FARBE[alt.sel]}">${SEL[alt.sel]}${alt.plus?' +'+alt.plus:''}</span> · ${wertText(alt.haupt.k,alt.haupt.v*(1+.1*alt.plus))}`:'leer'}</small></div><button data-a="bgitan" data-k="${t.id}" data-t="${k}">${alt?'Tauschen':'Anlegen'}</button></div>`}
+ h+=`<button class="klein" data-a="zer" data-k="${t.id}">${UI.aktion=='zer'+t.id?'Wirklich zerlegen? Nochmal tippen':`Zerlegen (+${zerlegWert(t)} Splitter)`}</button>`;
+ h+=`<button class="klein" data-a="verk" data-k="${t.id}">${UI.aktion=='verk'+t.id?'Wirklich verkaufen? Nochmal tippen':`Verkaufen (+${fmt(verkaufWert(t))} Gold)`}</button>`;return h}
