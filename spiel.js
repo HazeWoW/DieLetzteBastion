@@ -1,6 +1,6 @@
 // Die letzte Bastion – Spiellogik
 'use strict';
-const VERSION='1.2';
+const VERSION='1.2.1';
 
 // ================= HIER ANPASSEN (Standardwerte) =================
 // Alle Werte lassen sich im Spiel unter Mehr → Verwaltung ändern.
@@ -172,7 +172,7 @@ function laden(){
 }
 function neuerTurm(typ){return{typ,erf:0,xp:0,xpGes:0,kills:0,dmg:0,zw:false}}
 const ZIEL_STANDARD=['boss','katapult','ramme','champion','troll','schwarzork','warg','ork'];
-function speichern(){try{localStorage.setItem('bastion_spielstand',JSON.stringify(S))}catch(e){}}
+function speichern(){if(RT.neuladen)return;try{localStorage.setItem('bastion_spielstand',JSON.stringify(S))}catch(e){}}
 function logEintrag(t,zeit){S.log.unshift({t:zeit||Date.now(),x:t});if(S.log.length>40)S.log.length=40}
 
 // ---------------- Werte ----------------

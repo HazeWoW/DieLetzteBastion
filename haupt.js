@@ -19,7 +19,7 @@ function start(){
  aufholen();requestAnimationFrame(schleife);
  if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
-function appHoehe(){const st=navigator.standalone||matchMedia('(display-mode: standalone)').matches;const hoch=window.innerHeight>window.innerWidth;let h=window.innerHeight;if(st&&hoch&&screen.height>h)h=screen.height;const alt=document.documentElement.style.getPropertyValue('--apph');if(alt!==h+'px')document.documentElement.style.setProperty('--apph',h+'px')}
+function appHoehe(){return;const st=navigator.standalone||matchMedia('(display-mode: standalone)').matches;const hoch=window.innerHeight>window.innerWidth;let h=window.innerHeight;if(st&&hoch&&screen.height>h)h=screen.height;const alt=document.documentElement.style.getPropertyValue('--apph');if(alt!==h+'px')document.documentElement.style.setProperty('--apph',h+'px')}
 function aufholen(){appHoehe();if(rechnet)return;const weg=Date.now()-(S.zeit||Date.now());S.zeit=Date.now();if(weg<3000){letzteZeit=performance.now();return}
  rechnet=true;nachrechnen(weg,n=>{rechnet=false;S.zeit=Date.now();letzteZeit=performance.now();NIGHT=istNacht(Date.now());RT.dirty=true;speichern();kopfAktualisieren();zeigeAbwesenheit(n)})}
 function schleife(ts){requestAnimationFrame(schleife);if(rechnet)return;

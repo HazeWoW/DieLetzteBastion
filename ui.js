@@ -241,7 +241,7 @@ function klick(e){const b=e.target.closest('[data-a]');if(!b)return;const a=b.da
  case'import':importieren();break;
  case'verw':UI.verw=true;$('inhalt').scrollTop=0;break;
  case'zurueckMehr':UI.verw=false;break;
- case'reset':UI.reset++;if(UI.reset>=3){localStorage.removeItem('bastion_spielstand');location.reload();return}break;
+ case'reset':UI.reset++;if(UI.reset>=3){RT.neuladen=true;localStorage.removeItem('bastion_spielstand');location.reload();return}break;
  case'cfgReset':S.cfg={};toast('Alle Werte auf Standard');break;
  case'setzStufe':{const v=parseInt($('setzStufe').value);if(v>=1){RT.gegner=[];RT.boss=null;neueStufe(v);toast('Stufe '+v+' gesetzt')}}break;
  default:neu=false}
@@ -253,7 +253,7 @@ function modal(html){$('modal').innerHTML=`<div class="karte-m">${html}</div>`;$
 function modalZu(){$('modal').classList.remove('an')}
 function exportieren(){speichern();const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));modal(`<h2>Spielstand sichern</h2><p class="sub">Diesen Code kopieren und sicher aufheben.</p><textarea readonly id="code">${code}</textarea><button class="gross" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('code').value).then(()=>toast('Kopiert'));document.getElementById('code').select()">Kopieren</button><button class="klein" onclick="modalZu()">Schließen</button>`)}
 function importieren(){modal(`<h2>Spielstand laden</h2><p class="sub">Code einfügen. Der aktuelle Stand wird ersetzt.</p><textarea id="code"></textarea><button class="gross" onclick="ladeCode()">Laden</button><button class="klein" onclick="modalZu()">Abbrechen</button>`)}
-function ladeCode(){try{const st=JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))));if(!st.lauf)throw 0;localStorage.setItem('bastion_spielstand',JSON.stringify(st));location.reload()}catch(e){toast('Code ungültig')}}
+function ladeCode(){try{const st=JSON.parse(decodeURIComponent(escape(atob($('code').value.replace(/\s+/g,'')))));if(!st.lauf)throw 0;RT.neuladen=true;localStorage.setItem('bastion_spielstand',JSON.stringify(st));toast('Spielstand geladen');setTimeout(()=>location.reload(),300)}catch(e){toast('Code ungültig')}}
 function zeigeRechnen(p){const el=$('rechnen');if(p<0){el.classList.remove('an');return}el.classList.add('an');el.querySelector('i').style.width=(p*100)+'%'}
 function zeigeAbwesenheit(n){if(!n||n.dauer<60000)return;const z=(a,b)=>`<div class="zeile"><span>${a}</span><b>${b}</b></div>`;
  let h=`<h2>Während du weg warst</h2><p class="sub">${fz(n.dauer/1000)} nachgerechnet${n.gekappt?' (Höchstgrenze erreicht)':''}</p>`;
