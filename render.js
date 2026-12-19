@@ -8,7 +8,7 @@ function weltLicht(px,py,pr,i){V.lichter.push([px/V.k,py/V.k+WY0,pr/V.k,i])}
 function groesse(){const f=document.getElementById('feld');V.cw=f.clientWidth;V.ch=f.clientHeight;V.dpr=Math.min(window.devicePixelRatio||1,2);V.s=V.cw/390;V.k=V.s*V.dpr;
  V.cv.width=Math.round(V.cw*V.dpr);V.cv.height=Math.round(V.ch*V.dpr);V.cv.style.width=V.cw+'px';V.cv.style.height=V.ch+'px';RT.dirty=true;kameraZiel();V.cam=V.camZiel}
 function kameraZiel(){const offen=document.getElementById('blatt').classList.contains('offen');const bh=offen?document.getElementById('blatt').offsetHeight:0;
- let c=offen?722-(V.ch-bh-4)/V.s:Math.max(734-V.ch/V.s,Math.min(778-V.ch/V.s,60));c=Math.max(WY0,Math.min(WY1-V.ch/V.s,c));if(!offen)c=Math.max(WY0,c);V.camZiel=c}
+ let c=offen?702-(V.ch-bh-4)/V.s:Math.max(704-V.ch/V.s,Math.min(778-V.ch/V.s,60));c=Math.max(WY0,Math.min(WY1-V.ch/V.s,c));if(!offen)c=Math.max(WY0,c);V.camZiel=c}
 
 function sektionsSig(){return S.lauf.abschnitte.map((a,i)=>matIndex(a.lvl)+(a.hp<secMax(i)*.25?'b':'')).join()+'|'+S.lauf.tuerme.map(r=>r.map(t=>t?t.typ:'-').join()).join()+'|'+NIGHT}
 
