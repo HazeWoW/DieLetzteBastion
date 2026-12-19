@@ -117,7 +117,7 @@ function akt_auftrag(beruf,art,typ,id){const Si=sied(),Q=Si.auftraege[beruf];if(
  if(art=='aufwerten'){const fd=findeTeil(id);if(fd.t.plus+Q.filter(o=>o.id==id).length>=10)return'Schon +10';}
  if(!hatKosten(d.kosten))return'Nicht genug Material';zahleKosten(d.kosten);Q.push({art,typ,id,name:d.name,dauer:d.dauer,kosten:d.kosten,fort:0});return''}
 function akt_auftragWeg(beruf,i){const Q=sied().auftraege[beruf],o=Q[i];if(!o)return;zahleKosten(o.kosten,-1);Q.splice(i,1)}
-function auftragFertig(beruf,o,b){const Si=sied(),L=S.lauf;Si.auftraege[beruf]=Si.auftraege[beruf].filter(x=>x!==o);let txt='';
+function auftragFertig(beruf,o,b){const Si=sied(),L=S.lauf;zaehle('werk');Si.auftraege[beruf]=Si.auftraege[beruf].filter(x=>x!==o);let txt='';
  const bonus=Math.min(.4,.05+.01*b.erf);
  if(o.art=='stein'){L.res.steine++;txt=`${b.name} hat einen Schmiedestein fertig`}
  else if(o.art=='aufwerten'){const fd=findeTeil(o.id);if(fd&&fd.t.plus<10){fd.t.plus++;RT.aw=null;txt=`${b.name}: ${teilName(fd.t)} ist jetzt +${fd.t.plus}`}else txt=`${b.name}: Teil zum Aufwerten nicht mehr da`}
@@ -135,7 +135,7 @@ function trankSchritt(now){const T=taschen(),L=S.lauf,Si=sied(),B=L.buffs;
  for(const t of T){if(!t.trank||Si.traenke[t.trank]<1)continue;const k=t.trank;if(B[k]&&B[k]>now)continue;if(k!='heil'&&heldWeg())continue;
   let los=false;if(t.regel=='immer')los=true;else if(t.regel=='boss')los=!!(RT.boss&&!RT.boss.tot);else if(t.regel=='champion')los=RT.gegner.some(e=>e.typ=='champion'&&!e.tot);else if(t.regel=='burg')los=L.burg/burgMax()<t.schwelle/100;
   if(k=='heil'&&t.regel!='burg'&&L.burg>=burgMax()*.98)los=false;
-  if(!los)continue;Si.traenke[k]--;
+  if(!los)continue;Si.traenke[k]--;zaehle('trank');
   if(k=='heil'){L.burg=Math.min(burgMax(),L.burg+burgMax()*C('heilTrank')/100*kk());B.heil=now+20000;if(RT.live)toast('Heiltrank: Die Burg wird geheilt')}
   else{B[k]=now+C('trankDauer')*1000*kk();RT.aw=null;if(RT.live)toast(`${TRANK[k].n} wirkt`)}}}
 

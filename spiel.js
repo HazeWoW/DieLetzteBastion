@@ -1,6 +1,6 @@
 // Die letzte Bastion – Spiellogik
 'use strict';
-const VERSION='1.3 (Teil 1)';
+const VERSION='1.3';
 
 // ================= HIER ANPASSEN (Standardwerte) =================
 // Alle Werte lassen sich im Spiel unter Mehr → Verwaltung ändern.
@@ -153,7 +153,7 @@ const RT={aw:null,wirk:[],gegner:[],acc:0,boss:null,fx:[],tote:[],live:true,t:0,
 
 function neuerStand(){
  return {v:1,zeit:Date.now(),
-  lauf:{stufe:1,hoechste:1,auto:true,timer:0,res:{gold:120,holz:20,stein:0,eisen:0,wissen:0,splitter:0,steine:0},burg:1,inv:[],ausr:{},autoZer:-1,quests:{angebote:[],aktiv:null,naechste:null},
+  lauf:{stufe:1,hoechste:1,auto:true,timer:0,res:{gold:120,holz:20,stein:0,eisen:0,wissen:0,splitter:0,steine:0,marken:0},burg:1,inv:[],ausr:{},autoZer:-1,quests:{angebote:[],aktiv:null,naechste:null},
    abschnitte:SEK.map(()=>({lvl:1,hp:1})),
    tuerme:SEK.map((s,i)=>s.slots.map(()=>null)),
    held:{lvl:1,ep:0,punkte:0,attr:{kraft:0,geschick:0,auge:0},auto:true,verteilt:0,skills:Object.fromEntries(SKILL_REIHE.map(k=>[k,{l:1,xp:0}]))},
@@ -174,7 +174,7 @@ function laden(){
  // 1.1: Türme ohne Ausbau
  S.lauf.tuerme.forEach(r=>r.forEach(t=>{if(t&&t.erf===undefined){t.erf=Math.round(Math.max(0,(t.lvl||1)-1)*2.58);t.xp=0;t.xpGes=0;t.zw=false;delete t.lvl;delete t.lern}}));
  if(!S.lauf.ziel)S.lauf.ziel={liste:ZIEL_STANDARD.slice(),an:{}};if(S.lauf.held.zw===undefined)S.lauf.held.zw=true;
- for(const k of['splitter','steine'])if(S.lauf.res[k]===undefined)S.lauf.res[k]=0;if(!S.lauf.quests.angebote.length&&!S.lauf.quests.aktiv&&!S.lauf.questStart){S.lauf.questStart=1;S.lauf.quests.angebote.push(neueQuest(),neueQuest())}
+ for(const k of['splitter','steine','marken'])if(S.lauf.res[k]===undefined)S.lauf.res[k]=0;if(!S.lauf.quests.angebote.length&&!S.lauf.quests.aktiv&&!S.lauf.questStart){S.lauf.questStart=1;S.lauf.quests.angebote.push(neueQuest(),neueQuest())}
  stufeStart();if(istBossStufe(S.lauf.stufe))spawnBoss();
 }
 function neuerTurm(typ){return{typ,erf:0,xp:0,xpGes:0,kills:0,dmg:0,zw:false}}
@@ -254,7 +254,7 @@ function toeten(e,q){if(e.tot)return;e.tot=true;const L=S.lauf,st=S.ewig.stats;L
  const d=GEGNER[e.typ];if(d.drop)for(const k in d.drop){const[p,a,b]=d.drop[k];if(Math.random()<p)L.res[k]=(L.res[k]||0)+a+Math.floor(Math.random()*(b-a+1))}
  const gl=.02*fl('gelehrt');if(e.typ=='champion'&&Math.random()<gl)L.res.wissen++;
  if(e.typ!='champion'&&e.typ!='boss'&&S.lauf.hoechste>=40&&Math.random()<.001*fl('gelehrt'))L.res.wissen++;
- st.kills[e.typ]=(st.kills[e.typ]||0)+1;{const n=st.kills[e.typ];if(MB_SCHWELLEN.includes(n)||(n>30000&&n%10000==0)){RT.mb=null;if(RT.live)toast(`Monsterbuch: ${e.typ=='boss'?'Bosse':GEGNER[e.typ].name} Stufe ${mbStufeVon(n)}`,1);logEintrag(`Monsterbuch: ${e.typ=='boss'?'Bosse':GEGNER[e.typ].name} Stufe ${mbStufeVon(n)}`,RT.simZeit)}}if(q&&q.t)q.t.kills++;
+ st.kills[e.typ]=(st.kills[e.typ]||0)+1;zaehle('kills');zaehle(e.typ);zaehle('gold',e.gold);{const n=st.kills[e.typ];if(MB_SCHWELLEN.includes(n)||(n>30000&&n%10000==0)){RT.mb=null;if(RT.live)toast(`Monsterbuch: ${e.typ=='boss'?'Bosse':GEGNER[e.typ].name} Stufe ${mbStufeVon(n)}`,1);logEintrag(`Monsterbuch: ${e.typ=='boss'?'Bosse':GEGNER[e.typ].name} Stufe ${mbStufeVon(n)}`,RT.simZeit)}}if(q&&q.t)q.t.kills++;
  if(e.typ=='champion'){st.champions++;meldung('Champion besiegt!',e)}
  kampfBeute(e);
  if(e.typ=='boss'){st.bosse++;let w=1+Math.floor(S.lauf.stufe/10);for(let i=0,n=w;i<n;i++)if(Math.random()<gl)w++;if(S.lauf.stufe>(L.bossRekord||0)){L.bossRekord=S.lauf.stufe;w+=1+Math.floor(S.lauf.stufe/10)}L.res.wissen+=w;L.res.eisen+=5+Math.floor(S.lauf.stufe/2);L.res.stein+=10+S.lauf.stufe;meldung(`${e.name} ist gefallen! +${w} Wissen`,e,1)}
@@ -305,7 +305,7 @@ function schritt(dt,now){
   while(cd<=0){if(!turmFeuer(t,si,sl,def)){cd=Math.max(cd,0)+.25;break}cd+=turmIv(t)}RT.turmCd[id]=cd}));
  // Held
  if(!heldWeg())heldSchritt(dt);else RT.heldCd=0;
- questSchritt(now);siedSchritt(dt,now);
+ questSchritt(now);siedSchritt(dt,now);auftrSchritt(now);
  // Reparatur
  const rep=C('reparatur')/100/60*(1+.3*fl('maurer'));L.abschnitte.forEach((a,i)=>{const m=secMax(i);a.hp=Math.min(m,a.hp+m*rep*(1+wachBanner(i))*dt);if(a.bresche&&a.hp>=m*.1)a.bresche=false});
  const bm=burgMax();if(!RT.burgAngriff)L.burg=Math.min(bm,L.burg+bm*C('burgErholung')/100/60*dt);RT.burgAngriff=false;
@@ -346,12 +346,12 @@ function heldSchritt(dt){const H=S.lauf.held;RT.heldCd-=dt;const dmg=heldDmg(),q
 
 function stufeEnde(){const L=S.lauf;L.timer=0;
  if(istBossStufe(L.stufe)&&RT.boss&&!RT.boss.tot){niederlage(`${RT.boss.name} wurde nicht besiegt`);return}
- RT.boss=null;
+ RT.boss=null;zaehle('stufen');
  if(L.auto){truhe();neueStufe(L.stufe+1)}else{stufeStart();if(istBossStufe(L.stufe))spawnBoss()}}
 function truhe(){const L=S.lauf,St=L.stufe,erst=St>(L.truheRekord||0);
  let z=0;L.abschnitte.forEach((a,i)=>z+=Math.min(1,a.hp/secMax(i)));z=.5+.5*z/5;const f=z*C('truhe')*(erst?2:1)*(stufenDauer()/300);
  const b={gold:Math.ceil(50*goldMul(St)*f),holz:Math.ceil((6+St*.8)*f)};if(St>=8)b.stein=Math.ceil((4+St*.5)*f);if(St>=15)b.eisen=Math.ceil((2+St*.3)*f);
- for(const k in b)L.res[k]+=b[k];S.ewig.stats.gold+=b.gold;if(erst)L.truheRekord=St;
+ for(const k in b)L.res[k]+=b[k];S.ewig.stats.gold+=b.gold;zaehle('gold',b.gold);if(erst)L.truheRekord=St;
  if(RT.live)toast(`Stufe ${St} gehalten${erst?' – erstmals!':'!'} `+Object.keys(b).map(k=>`+${fmt(b[k])} ${({gold:'Gold',holz:'Holz',stein:'Stein',eisen:'Eisen'})[k]}`).join(' · '),1)}
 function stufeStart(){const a=Math.max(0,C('champ0')),b=Math.max(0,C('champ1')),c=Math.max(0,C('champ2')),r=Math.random()*(a+b+c||1),n=r<a?0:r<a+b?1:2,d=stufenDauer();RT.champPlan=[];for(let i=0;i<n;i++)RT.champPlan.push(d*(.1+Math.random()*.75));RT.champPlan.sort((x,y)=>x-y)}
 function neueStufe(n){const L=S.lauf,alt=burgMax(),q=L.burg/alt;L.stufe=Math.max(1,n);L.burg=q*burgMax();L.timer=0;stufeStart();
@@ -364,7 +364,7 @@ function niederlage(grund){const L=S.lauf;RT.fokus=null;if(L.quests.aktiv)L.ques
  if(RT.live)toast(`${grund}! Zurück auf Stufe ${ziel}. Vorrücken angehalten.`,1);RT.verluste.n=(RT.verluste.n||0)+1}
 
 // ---------------- Aktionen ----------------
-function akt_mauer(i){const c=mauerKosten(i);if(!leisten(c))return false;zahlen(c);const a=S.lauf.abschnitte[i],alt=secMax(i),mi=matIndex(a.lvl);a.lvl++;a.hp+=secMax(i)-alt;if(matIndex(a.lvl)!=mi){RT.dirty=true;logEintrag(`${SEK[i].name}: ${MAT[matIndex(a.lvl)][1]}`)}return true}
+function akt_mauer(i){const c=mauerKosten(i);if(!leisten(c))return false;zahlen(c);const a=S.lauf.abschnitte[i],alt=secMax(i),mi=matIndex(a.lvl);a.lvl++;a.hp+=secMax(i)-alt;zaehle('mauer');if(matIndex(a.lvl)!=mi){RT.dirty=true;logEintrag(`${SEK[i].name}: ${MAT[matIndex(a.lvl)][1]}`)}return true}
 function akt_bauen(si,sl,typ){const c=turmBauKosten(typ);if(!leisten(c))return false;zahlen(c);S.lauf.tuerme[si][sl]=neuerTurm(typ);RT.dirty=true;return true}
 function akt_abreissen(si,sl){const t=S.lauf.tuerme[si][sl];if(!t)return;const c=turmBauKosten(t.typ);for(const k in c)S.lauf.res[k]+=Math.floor(c[k]/2);S.lauf.tuerme[si][sl]=null;RT.dirty=true}
 function akt_forschen(key){const L=S.lauf;if(L.forschung.aktiv)return false;const f=FORSCHUNG.find(x=>x.key==key);if(fl(key)>=f.max)return false;const c=forschKosten(f);if(!leisten(c))return false;zahlen(c);const d=forschDauer(f);L.forschung.aktiv={key,ende:Date.now()+d*1000,dauer:d};return true}

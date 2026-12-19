@@ -55,10 +55,10 @@ function burgAnzeige(){const L=S.lauf,bm=burgMax(),now=Date.now();RT.bv=RT.bv||[
  el.innerHTML=`${ICO.burg}<span class="bl">Burg</span><div class="bb"><i style="width:${Math.max(0,L.burg/bm*100)}%"></i><em>${txt}</em></div><span class="sw ${sp<.3?'rot':''}">${bresche?'Bresche: '+SEK[L.abschnitte.findIndex(a=>a.bresche)].kurz:'Schwächste: '+SEK[sw].kurz+' '+Math.round(sp*100)+' %'}</span>`}
 
 // ---------- Blatt ----------
-function tabOeffnen(t,sek){if(UI.tab===t&&sek===undefined){blattZu();return}UI.tab=t;UI.turm=null;UI.bau=null;UI.verw=false;UI.zw=false;UI.log=false;UI.mb=false;UI.platz=null;UI.item=null;UI.inv=false;UI.anwerben=false;UI.werkWahl=null;UI.tasche=null;UI.abriss=null;if(sek!==undefined)UI.sek=sek;
+function tabOeffnen(t,sek){if(UI.tab===t&&sek===undefined){blattZu();return}UI.tab=t;UI.turm=null;UI.bau=null;UI.verw=false;UI.zw=false;UI.log=false;UI.mb=false;UI.auf=false;UI.platz=null;UI.item=null;UI.inv=false;UI.anwerben=false;UI.werkWahl=null;UI.tasche=null;UI.abriss=null;if(sek!==undefined)UI.sek=sek;
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('an',b.dataset.t===t));$('blatt').classList.add('offen');$('inhalt').scrollTop=0;blattRender(true);setTimeout(kameraZiel,30);setTimeout(kameraZiel,320)}
 function blattZu(){UI.tab=null;$('blatt').classList.remove('offen');document.querySelectorAll('#nav button').forEach(b=>b.classList.remove('an'));setTimeout(kameraZiel,10)}
-function blattRender(force){if(!UI.tab)return;if(!force&&(UI.verw||UI.tab=='mehr'))return;const el=$('inhalt'),st=el.scrollTop;
+function blattRender(force){if(!UI.tab)return;if(!force&&(UI.verw||(UI.tab=='mehr'&&!UI.auf)))return;const el=$('inhalt'),st=el.scrollTop;
  el.innerHTML=({mauer:mauerHtml,held:heldHtml,forschung:forschHtml,lager:lagerHtml,siedlung:siedlungHtml,mehr:mehrHtml})[UI.tab]();el.scrollTop=st;
  const hb=$('heldbild');if(hb)miniBild(hb,()=>heroFig(0,heldFarben()),.62);
  el.querySelectorAll('canvas[data-mb]').forEach(c=>{const k=c.dataset.mb,f={ork:()=>orc(0),warg:()=>warg(),schwarzork:()=>dark(0),troll:()=>troll(),ramme:()=>ram(),katapult:()=>kata(0),champion:()=>dark(1),boss:()=>dark(1,'asche')}[k];miniBild(c,f,{troll:.42,ramme:.62,katapult:.62,warg:.85,boss:.48,champion:.5,schwarzork:.52}[k]||.72)});
@@ -127,7 +127,7 @@ function ausrHtml(){const L=S.lauf,A=L.ausr;
   else h+=`<button class="slot" data-a="platz" data-k="${p[0]}" style="${t?'border-color:'+SEL_FARBE[t.sel]:''}"><small>${UPI.plaetze[p[0]]?'<b class="gruen">▲ </b>':''}${nm}</small><span style="color:${t?SEL_FARBE[t.sel]:'#8a7a60'}">${t?(t.set?'◆ ':'')+SEL[t.sel]+(t.plus?' +'+t.plus:''):'leer'}</span></button>`}
   h+='</div>'}
  h+=`<h3>Taschen</h3><div class="slots">`+taschen().map((t,i)=>`<button class="slot" data-a="tasche" data-i="${i}"><small>${i<2?'Gürteltasche':'Beintasche'}</small><span>${t.trank?TRANK[t.trank].k+' ('+sied().traenke[t.trank]+')':'leer'}</span><small>${t.trank?REGEL[t.regel].replace('…',t.schwelle+' %'):''}</small></button>`).join('')+`</div>`;
- h+=`<button class="gross" data-a="inv">Inventar ${L.inv.length} / ${C('inventar')}<small>Alle gefundenen Teile ansehen</small></button>`;
+ h+=`<button class="gross" data-a="inv">Inventar ${L.inv.length} / ${invMax()}<small>Alle gefundenen Teile ansehen</small></button>`;
  h+=`<div class="zeile"><span>Neue Funde automatisch zerlegen</span></div><div class="chips">${[-1,0,1,2,3].map(v=>`<button data-a="autozer" data-i="${v}" class="${L.autoZer==v?'an':''}">${v<0?'Aus':'bis '+SEL[v]}</button>`).join('')}</div><p class="sub">Set-Teile werden nie automatisch zerlegt.</p>`;
  return h}
 function platzHtml(){const L=S.lauf,p=PLAETZE.find(x=>x[0]==UI.platz),t=L.ausr[p[0]],nm=PLATZ_NAME[p[0]]||TYP[p[1]].n;
@@ -135,7 +135,7 @@ function platzHtml(){const L=S.lauf,p=PLAETZE.find(x=>x[0]==UI.platz),t=L.ausr[p
  h+=t?teilHtml(t,true,p[0]):'<p class="sub">Nichts angelegt.</p>';
  const pass=L.inv.filter(x=>x.typ==p[1]).sort((a,b)=>b.sel-a.sel||b.ilvl-a.ilvl);h+=`<h3>Passende Teile im Inventar (${pass.length})</h3>`;
  for(const x of pass){const v=vergleich(x,p[0]);h+=`<div class="vgl ${v>.005?'gruen':v<-.005?'rot':''}">${v>=0?'+':'−'}${Math.abs(v*100).toLocaleString('de-DE',{maximumFractionDigits:1})} % Kampfwert</div>`+teilHtml(x,true,p[0])}if(!pass.length)h+='<p class="sub">Keine. Ausrüstung gibt es von Champions, Bossen und Quests.</p>';return h}
-function invHtml(){const L=S.lauf;let h=`<button class="zurueck" data-a="invzu">‹ Ausrüstung</button><h2>Inventar ${L.inv.length} / ${C('inventar')}</h2>`;
+function invHtml(){const L=S.lauf;let h=`<button class="zurueck" data-a="invzu">‹ Ausrüstung</button><h2>Inventar ${L.inv.length} / ${invMax()}</h2>`;
  h+=`<div class="chips">${[0,1,2].map(v=>`<button data-a="allezer" data-i="${v}">Alle bis ${SEL[v]} zerlegen</button>`).join('')}</div>`;
  for(const x of L.inv.slice().sort((a,b)=>b.sel-a.sel||b.ilvl-a.ilvl)){const v=vergleich(x);h+=`<div class="vgl ${v>.005?'gruen':v<-.005?'rot':''}">${v>=0?'+':'−'}${Math.abs(v*100).toLocaleString('de-DE',{maximumFractionDigits:1})} % Kampfwert (bester Platz)</div>`+teilHtml(x,true)}if(!L.inv.length)h+='<p class="sub">Leer.</p>';return h}
 function itemHtml(){const L=S.lauf,f=findeTeil(UI.item);if(!f){UI.item=null;return ausrHtml()}const t=f.t,an=f.wo!='inv';
@@ -177,7 +177,7 @@ function lagerHtml(){const L=S.lauf,st=S.ewig.stats;let h='<h2>Lager</h2><div cl
  h+=z('Höchste Stufe',L.hoechste)+z('Gegner besiegt',fmt(sumKills()))+z('Champions besiegt',fmt(st.champions))+z('Bosse besiegt',fmt(st.bosse))+z('Niederlagen',fmt(st.niederlagen))+z('Gold erbeutet',fmt(st.gold))+z('Spielzeit',fz(st.spielzeit));
  for(const k in GEGNER)if(st.kills[k])h+=z('· '+GEGNER[k].name,fmt(st.kills[k]));return h}
 
-function mehrHtml(){if(UI.verw)return verwHtml();if(UI.mb)return monsterHtml();if(UI.log)return `<button class="zurueck" data-a="logzu">‹ Mehr</button><h2>Protokoll</h2><div class="log">`+S.log.map(l=>`<div><small>${new Date(l.t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small> ${l.x}</div>`).join('')+'</div>';let h=`<h2>Mehr</h2><button class="gross" data-a="mb">Monsterbuch<small>Gegnerarten, Kills und Schadensboni</small></button><button class="gross" data-a="log">Protokoll<small>${S.log.length} Einträge · zuletzt: ${S.log[0]?S.log[0].x.slice(0,40):'–'}</small></button>`;
+function mehrHtml(){if(UI.verw)return verwHtml();if(UI.auf)return auftraegeHtml();if(UI.mb)return monsterHtml();if(UI.log)return `<button class="zurueck" data-a="logzu">‹ Mehr</button><h2>Protokoll</h2><div class="log">`+S.log.map(l=>`<div><small>${new Date(l.t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small> ${l.x}</div>`).join('')+'</div>';let h=`<h2>Mehr</h2><button class="gross" data-a="auf">Aufträge und Händler<small>${(S.lauf.auftr?S.lauf.auftr.liste.concat(S.lauf.auftr.w||[]).filter(a=>!a.fertig).length:3)} offen · ${fmt(S.lauf.res.marken||0)} Ehrenmarken</small></button><button class="gross" data-a="mb">Monsterbuch<small>Gegnerarten, Kills und Schadensboni</small></button><button class="gross" data-a="log">Protokoll<small>${S.log.length} Einträge · zuletzt: ${S.log[0]?S.log[0].x.slice(0,40):'–'}</small></button>`;
  h+=`<h3>Spielstand</h3><button class="gross" data-a="export">Spielstand sichern<small>Code kopieren und aufbewahren</small></button><button class="gross" data-a="import">Spielstand laden<small>Gesicherten Code einfügen</small></button>`;
  h+=`<button class="gross" data-a="verw">Verwaltung<small>Alle Spielwerte einstellen</small></button>`;
  h+=`<button class="klein" data-a="reset">${['Neu beginnen','Wirklich alles löschen? Nochmal tippen','Letzte Warnung – nochmal tippen'][UI.reset]}</button>`;
@@ -188,7 +188,7 @@ function verwHtml(){let h=`<button class="zurueck" data-a="zurueckMehr">‹ Mehr
  h+=`<button class="klein" data-a="cfgReset">Alle Werte auf Standard</button>`;return h}
 
 // ---------- Klicks ----------
-function klick(e){const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i,sl=+b.dataset.s;let neu=true;
+function klick(e){const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i,sl=+b.dataset.s;let neu=true;if(typeof klickAuftraege=='function'&&klickAuftraege(a,b)){blattRender(true);return}
  switch(a){
  case'sek':UI.sek=i;break;
  case'mauerUp':if(!akt_mauer(i))toast('Nicht genug Rohstoffe');break;
@@ -277,11 +277,11 @@ const TSPEZ={bogen:[['Salve','3 Ziele je 60 % Schaden'],['Scharfschützen','+50 
  feuer:[['Flächenbrand','Radius +50 %, Brand springt auf einen Nachbarn über'],['Glutkern','höchste Brandstufe +3, zwei Stufen pro Treffer']],banner:[['Kriegsbanner','doppelte Stärkung, nur eigener Abschnitt'],['Wachbanner','Haltbarkeit und Reparatur der Nachbarn +25 %, keine Schadensstärkung']]};
 function heldSpezHtml(){const H=S.lauf.held;let h=`<h3>Spezialisierung</h3>`;
  if(H.lvl<C('spezAb'))return h+`<p class="sub">Ab Heldenstufe ${C('spezAb')}.</p>`;
- if(H.spez)return h+`<div class="aktiv"><b>${HSPEZ[H.spez].n}</b><small>${HSPEZ[H.spez].t} · Stärke ${Math.round(spezG()*100)} % (wächst mit jeder Heldenstufe)</small></div><p class="sub">Umwählen kommt mit 1.3 Teil 2 über Ehrenmarken.</p>`;
+ if(H.spez)return h+`<div class="aktiv"><b>${HSPEZ[H.spez].n}</b><small>${HSPEZ[H.spez].t} · Stärke ${Math.round(spezG()*100)} % (wächst mit jeder Heldenstufe)</small></div>`+umwahlKnopf('held');
  h+=`<p class="sub">Wähle eine Richtung. Sie wird mit jeder Heldenstufe über ${C('spezAb')} um 1 % stärker.</p>`;
  for(const k in HSPEZ)h+=`<div class="eintrag"><div><b>${HSPEZ[k].n}</b><small>${HSPEZ[k].t}</small></div><button data-a="hspez" data-k="${k}">${UI.aktion=='hs'+k?'Sicher?':'Wählen'}</button></div>`;return h}
 function turmSpezHtml(t){if(!TSPEZ[t.typ])return'';const ab=C('turmSpezAb');let h=`<h3>Spezialisierung</h3>`;
- if(t.spez){const s=TSPEZ[t.typ][t.spez=='a'?0:1];return h+`<div class="aktiv"><b>${s[0]}</b><small>${s[1]}</small></div>`}
+ if(t.spez){const s=TSPEZ[t.typ][t.spez=='a'?0:1];return h+`<div class="aktiv"><b>${s[0]}</b><small>${s[1]}</small></div>`+umwahlKnopf('turm')}
  if(t.erf<ab)return h+`<p class="sub">Ab Erfahrung ${ab}: ${TSPEZ[t.typ].map(s=>s[0]).join(' oder ')}.</p>`;
  return h+TSPEZ[t.typ].map((s,i)=>`<div class="eintrag"><div><b>${s[0]}</b><small>${s[1]}</small></div><button data-a="tspez" data-k="${i?'b':'a'}">${UI.aktion=='ts'+i?'Sicher?':'Wählen'}</button></div>`).join('')}
 const MB_TEXT={ork:'Das Rückgrat der Belagerung. Zahlreich, zäh und mit Schild.',warg:'Schnelle Wölfe, die vor allen anderen an der Mauer sind.',schwarzork:'Gepanzerte Elitekrieger mit langen Spießen. Bringen oft Eisen mit.',troll:'Riesig, langsam und mit einer Keule, die Mauern zerschlägt. Tragen Stein.',

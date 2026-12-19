@@ -56,10 +56,11 @@ function neuesTeil(ilvl,opt={}){const L=S.lauf;const typ=opt.typ||FUND_TYPEN[Mat
  const pool=Object.keys(WERT).filter(k=>k!=haupt.k);const zus=[];for(let i=0;i<sel&&pool.length;i++){const k=pool.splice(Math.random()*pool.length|0,1)[0],w=WERT[k];zus.push({k,v:(w[2]+w[3]*ilvl)*m*rnd()})}
  let set=null;if(sel>=3&&Math.random()<C('setChance')/100){const moegl=Object.keys(SETS).filter(s=>SETS[s].typen.includes(typ));if(moegl.length)set=moegl[Math.random()*moegl.length|0]}
  L.itemId=(L.itemId||0)+1;return{id:L.itemId,typ,sel,ilvl,haupt,zus,set,plus:0}}
+function invMax(){return C('inventar')+(S.lauf.invPlus||0)}
 function teilName(t){return(t.set?SETS[t.set].n+'-':'')+TYP[t.typ].n}
 function beute(t,quelle){const L=S.lauf;
  if(L.autoZer>=t.sel&&!t.set){const s=zerlegWert(t);L.res.splitter+=s;return`${SEL[t.sel]}: ${teilName(t)} (zerlegt, +${s} Splitter)`}
- if(L.inv.length>=C('inventar')){const s=zerlegWert(t);L.res.splitter+=s;return`Inventar voll – ${teilName(t)} zerlegt`}
+ if(L.inv.length>=invMax()){const s=zerlegWert(t);L.res.splitter+=s;return`Inventar voll – ${teilName(t)} zerlegt`}
  L.inv.push(t);if(t.sel>=4)logEintrag(`${SEL[t.sel]}: ${teilName(t)}${quelle?' ('+quelle+')':''}`,RT.simZeit);return`${SEL[t.sel]}: ${teilName(t)}`}
 
 // ---------- Werte der angelegten Ausrüstung ----------
@@ -82,7 +83,7 @@ function akt_anlegen(id,platz){const L=S.lauf,f=findeTeil(id);if(!f||f.wo!='inv'
  if(!platz){const frei=PLAETZE.filter(p=>p[1]==t.typ&&platzFrei(p));if(!frei.length)return false;const leer=frei.find(p=>!L.ausr[p[0]]);platz=(leer||frei.reduce((a,b)=>(L.ausr[a[0]].sel<=L.ausr[b[0]].sel?a:b)))[0]}
  const p=PLAETZE.find(x=>x[0]==platz);if(!p||p[1]!=t.typ||!platzFrei(p))return false;
  L.inv=L.inv.filter(x=>x.id!=id);if(L.ausr[platz])L.inv.push(L.ausr[platz]);L.ausr[platz]=t;RT.aw=null;return true}
-function akt_ablegen(platz){const L=S.lauf;if(!L.ausr[platz])return false;if(L.inv.length>=C('inventar'))return false;L.inv.push(L.ausr[platz]);delete L.ausr[platz];RT.aw=null;return true}
+function akt_ablegen(platz){const L=S.lauf;if(!L.ausr[platz])return false;if(L.inv.length>=invMax())return false;L.inv.push(L.ausr[platz]);delete L.ausr[platz];RT.aw=null;return true}
 function akt_zerlegen(id){const L=S.lauf,f=findeTeil(id);if(!f||f.wo!='inv')return false;L.res.splitter+=zerlegWert(f.t);L.inv=L.inv.filter(x=>x.id!=id);return true}
 function akt_verkaufen(id){const L=S.lauf,f=findeTeil(id);if(!f||f.wo!='inv')return false;L.res.gold+=verkaufWert(f.t);L.inv=L.inv.filter(x=>x.id!=id);return true}
 function akt_verbessern(id){const f=findeTeil(id);if(!f||f.t.plus>=10)return false;const c=verbKosten(f.t);if(!leisten(c))return false;zahlen(c);f.t.plus++;RT.aw=null;return true}
@@ -115,7 +116,7 @@ function questAbschluss(now){const L=S.lauf,Q=L.quests,q=Q.aktiv;Q.aktiv=null;co
  for(let i=0;i<q.teile;i++)if(Math.random()<v||v==1)teile.push(beute(neuesTeil(L.hoechste,{bonus:q.bonus}),'Quest'));
  let st=0;for(let i=0;i<q.steine;i++)if(Math.random()<v)st++;L.res.steine+=st;let w=0;if(Math.random()<q.wissen*v){w=1;L.res.wissen++}
  const txt=`Quest „${q.name}“ beendet: +${fmt(q.ep)} EP, +${fmt(gold)} Gold${st?`, +${st} Schmiedestein`:''}${w?', +1 Wissen':''}${teile.length?', '+teile.length+' Teile':''}${q.faelle?` (−${Math.min(50,q.faelle*25)} % Beute)`:''}`;
- logEintrag(txt,now);if(RT.live)toast(txt,1);RT.questErgebnis={txt,teile}}
+ zaehle('quest');logEintrag(txt,now);if(RT.live)toast(txt,1);RT.questErgebnis={txt,teile}}
 function questPrognose(){const now=Date.now();if(RT.prog&&now-RT.prog.t<20000&&RT.prog.st==S.lauf.stufe)return RT.prog.v;
  // Probelauf: eine Stufenlänge ohne den Waldläufer, auf einer Kopie des Spielstands
  const S0=S,rt={g:RT.gegner,b:RT.boss,acc:RT.acc,cp:RT.champPlan,w:RT.wirk,cd:RT.turmCd,hc:RT.heldCd,sk:RT.skillCd,f:RT.fokus,aw:RT.aw,live:RT.live,sz:RT.simZeit,ba:RT.burgAngriff,bz:RT.burgZeit,n:RT.nacht,ql:RT.questErgebnis};
