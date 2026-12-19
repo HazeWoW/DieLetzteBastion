@@ -1,6 +1,6 @@
 // Die letzte Bastion – Spiellogik
 'use strict';
-const VERSION='1.2 (Teil 1)';
+const VERSION='1.2';
 
 // ================= HIER ANPASSEN (Standardwerte) =================
 // Alle Werte lassen sich im Spiel unter Mehr → Verwaltung ändern.
@@ -117,6 +117,9 @@ const FORSCHUNG=[
  {key:'lange',name:'Lange Belagerung',kat:'Kriegskunst',max:20,g0:300,f:1.7,w0:1,w1:1,d0:600,text:'+30 s Dauer pro Stufe'},
  {key:'gelehrt',name:'Gelehrtenglück',kat:'Kriegskunst',max:25,g0:250,f:1.75,w0:1,w1:1,d0:400,text:'+2 % Chance auf zusätzliches Wissen von Champions und Bossen; ab Höchststufe 40 auch 0,1 % Chance von normalen Gegnern'},
  {key:'beute',name:'Kriegsbeute',kat:'Kriegskunst',max:25,g0:150,f:1.8,w0:0,w1:1,d0:240,text:'+6 % Gold von Gegnern'},
+ {key:'vorrat',name:'Vorratskammer',kat:'Siedlung',max:10,g0:300,f:1.8,w0:1,w1:1,d0:600,text:'+2 % Bonus durch Brot und Mahlzeit'},
+ {key:'werkzeuge',name:'Werkzeuge',kat:'Siedlung',max:20,g0:250,f:1.7,w0:0,w1:1,d0:480,text:'+5 % Arbeitstempo aller Bewohner'},
+ {key:'kraeuter',name:'Kräuterkunde',kat:'Siedlung',max:15,g0:300,f:1.8,w0:1,w1:1,d0:600,text:'+10 % Wirkung und Dauer der Tränke'},
  {key:'handel',name:'Handelswege',kat:'Siedlung',max:8,g0:100,f:1.7,w0:0,w1:1,d0:180,text:'−6 % Preise beim Händler'},
 ];
 
@@ -208,11 +211,11 @@ function forschDauer(f){return f.d0*Math.pow(1.5,fl(f.key))}
 // Held
 function heldEPBedarf(l){return 60*Math.pow(1.25,l-1)}
 function skillBedarf(l){return 15*Math.pow(1.18,l-1)}
-function heldDmg(){const H=S.lauf.held,A=AW();return 7*Math.pow(1+C('heldStufe')/100,H.lvl-1)*(1+C('heldKraft')/100*(H.attr.kraft+A.kraft))*(1+A.dmg/100)*(1+C('heldSchuss')/100*(H.skills.schuss.l-1))*(1+.06*fl('schaerfe'))}
+function heldDmg(){const H=S.lauf.held,A=AW();return 7*Math.pow(1+C('heldStufe')/100,H.lvl-1)*(1+C('heldKraft')/100*(H.attr.kraft+A.kraft))*(1+A.dmg/100)*(1+C('heldSchuss')/100*(H.skills.schuss.l-1))*(1+.06*fl('schaerfe'))*(1+trankBuff('dmg'))}
 function heldRw(){return C('heldReichweite')*(1+.03*fl('falke'))*(1+Math.min(10,AW().rw)/100)}
 function heldRwMax(){return C('heldReichweite')*1.3*1.1}
-function heldIv(){const A=AW();return Math.max(1/Math.max(.1,C('maxSchuesse')),.9/(1+C('heldGeschick')/100*(S.lauf.held.attr.geschick+A.geschick))/(1+A.tempo/100))}
-function heldKrit(){const H=S.lauf.held;return Math.min(C('maxKrit')/100,.05+C('heldAuge')/100*(H.attr.auge+AW().auge)+AW().krit/100+.002*(H.skills.praez.l-1)+.01*fl('adler'))}
+function heldIv(){const A=AW();return Math.max(1/Math.max(.1,C('maxSchuesse')),.9/(1+C('heldGeschick')/100*(S.lauf.held.attr.geschick+A.geschick))/(1+A.tempo/100)/(1+trankBuff('tempo')))}
+function heldKrit(){const H=S.lauf.held;return Math.min(C('maxKrit')/100+trankBuff('krit'),trankBuff('krit')+.05+C('heldAuge')/100*(H.attr.auge+AW().auge)+AW().krit/100+.002*(H.skills.praez.l-1)+.01*fl('adler'))}
 function heldKritMul(){return 1.8+.04*(S.lauf.held.skills.praez.l-1)+AW().kritdmg/100}
 function spielerDps(){let d=heldWeg()?0:heldDmg()/heldIv()*(1+heldKrit()*(heldKritMul()-1));S.lauf.tuerme.forEach((r,si)=>r.forEach(t=>{if(t&&TURM[t.typ].dmg)d+=turmDmg(t,si)/turmIv(t)*(t.typ=='feuer'?3:1)}));return d}
 

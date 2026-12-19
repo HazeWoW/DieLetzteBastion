@@ -44,6 +44,7 @@ function kopfAktualisieren(){const L=S.lauf,b=Math.max(1,Math.round(C('bossAlle'
 function infoSchilder(){const L=S.lauf,a=L.forschung.aktiv,q=L.quests.aktiv,now=Date.now();let h='';
  if(a){const f=FORSCHUNG.find(x=>x.key==a.key),rest=(a.ende-now)/1000;h+=`<button class="schild" data-t="forschung">${ICO.forsch}<span><b>${f.name} ${fl(a.key)+1}</b><small>noch ${fz(rest)}</small>${balken(1-rest/a.dauer,'duenn')}</span></button>`}
  if(q){const rest=(q.ende-now)/1000;h+=`<button class="schild" data-t="held">${ICO.held}<span><b>${q.name}</b><small>noch ${fz(rest)}</small>${balken(1-rest/q.dauer,'duenn')}</span></button>`}
+ const B=S.lauf.buffs||{};for(const k of['dmg','tempo','krit'])if(B[k]&&B[k]>now)h+=`<div class="schild"><span><b>${TRANK[k].n}</b><small>noch ${fz((B[k]-now)/1000)}</small></span></div>`;
  const el=$('schilder');if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}el.style.top=(RT.boss&&!RT.boss.tot?54:8)+'px'}
 function burgAnzeige(){const L=S.lauf,bm=burgMax(),now=Date.now();RT.bv=RT.bv||[];RT.bv.push([now,L.burg]);while(RT.bv.length&&now-RT.bv[0][0]>6000)RT.bv.shift();
  let sw=0,sp=2;L.abschnitte.forEach((a,i)=>{const p=a.hp/secMax(i);if(p<sp){sp=p;sw=i}});
@@ -54,7 +55,7 @@ function burgAnzeige(){const L=S.lauf,bm=burgMax(),now=Date.now();RT.bv=RT.bv||[
  el.innerHTML=`${ICO.burg}<span class="bl">Burg</span><div class="bb"><i style="width:${Math.max(0,L.burg/bm*100)}%"></i><em>${txt}</em></div><span class="sw ${sp<.3?'rot':''}">${bresche?'Bresche: '+SEK[L.abschnitte.findIndex(a=>a.bresche)].kurz:'Schwächste: '+SEK[sw].kurz+' '+Math.round(sp*100)+' %'}</span>`}
 
 // ---------- Blatt ----------
-function tabOeffnen(t,sek){if(UI.tab===t&&sek===undefined){blattZu();return}UI.tab=t;UI.turm=null;UI.bau=null;UI.verw=false;UI.zw=false;UI.log=false;UI.platz=null;UI.item=null;UI.inv=false;UI.anwerben=false;UI.abriss=null;if(sek!==undefined)UI.sek=sek;
+function tabOeffnen(t,sek){if(UI.tab===t&&sek===undefined){blattZu();return}UI.tab=t;UI.turm=null;UI.bau=null;UI.verw=false;UI.zw=false;UI.log=false;UI.platz=null;UI.item=null;UI.inv=false;UI.anwerben=false;UI.werkWahl=null;UI.tasche=null;UI.abriss=null;if(sek!==undefined)UI.sek=sek;
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('an',b.dataset.t===t));$('blatt').classList.add('offen');$('inhalt').scrollTop=0;blattRender(true);setTimeout(kameraZiel,30);setTimeout(kameraZiel,320)}
 function blattZu(){UI.tab=null;$('blatt').classList.remove('offen');document.querySelectorAll('#nav button').forEach(b=>b.classList.remove('an'));setTimeout(kameraZiel,10)}
 function blattRender(force){if(!UI.tab)return;if(!force&&(UI.verw||UI.tab=='mehr'))return;const el=$('inhalt'),st=el.scrollTop;
@@ -71,7 +72,7 @@ function mauerHtml(){const L=S.lauf;if(UI.zw)return zielHtml();
  h+=`<p class="sub">Repariert sich: ${fmt(mx*C('reparatur')/100*(1+.3*fl('maurer')))} pro Minute</p><hr>`;
  if(hi<HAUPT.length-1){const von=HAUPT[hi][0],bis=HAUPT[hi+1][0],n=bis-von,f=a.lvl-von;h+=`<div class="zeile"><span>Bis zur Stufe ${HAUPT[hi+1][1]}</span><span class="sub">noch ${bis-a.lvl} Ausbauten</span></div><div class="segs">${[...Array(n)].map((_,j)=>`<i class="${j<f?'v':''}"></i>`).join('')}</div>`}
  else h+=`<p class="sub">Höchste Mauerart erreicht. Jeder Ausbau macht sie noch stärker.</p>`;
- const c=mauerKosten(i),nl=a.lvl+1,neu=250*Math.pow(1.12,nl-1)*MATB[MAT[matIndex(nl)][2]]*(i==2?1.2:s.art=='turm'?1.1:1);
+ const c=mauerKosten(i),nl=a.lvl+1;a.lvl++;const neu=secMax(i);a.lvl--;
  h+=`<button class="gross ${leisten(c)?'':'zu'}" data-a="mauerUp" data-i="${i}">Ausbau ${nl}: ${matIndex(nl)!=mi?MAT[matIndex(nl)][1]:ausbauName(nl)}<small>+${fmt(neu-mx)} Haltbarkeit · ${kostenHtml(c)}</small></button>`;
  h+=`<h3>Türme auf diesem Abschnitt</h3><div class="karten">`;
  const frei=slotsFrei(i);
@@ -114,14 +115,15 @@ function teilHtml(t,mitAktion,platz){const w=t.plus?` <b class="plus">+${t.plus}
  const f=1+.1*t.plus;h+=`<div class="hw">${wertText(t.haupt.k,t.haupt.v*f)}</div>`;for(const z of t.zus)h+=`<div class="zw">${wertText(z.k,z.v*f)}</div>`;
  if(mitAktion)h+=`<button class="mini" data-a="item" data-k="${t.id}" ${platz?`data-p="${platz}"`:''}>Auswählen</button>`;return h+'</div>'}
 function ausrHtml(){const L=S.lauf,A=L.ausr;
- if(UI.item)return itemHtml();if(UI.platz)return platzHtml();if(UI.inv)return invHtml();
+ if(UI.tasche!=null)return tascheHtml(UI.tasche);if(UI.item)return itemHtml();if(UI.platz)return platzHtml();if(UI.inv)return invHtml();
  const w=AW();let h=`<div class="zeile"><span>Splitter <b>${fmt(L.res.splitter)}</b></span><span>Schmiedesteine <b>${fmt(L.res.steine)}</b></span></div>`;
  const st=Object.keys(w.sets);if(st.length)h+=`<div class="aktiv">${st.map(s=>`<b>${SETS[s].n} ${w.sets[s]}/6</b><small> ${SETS[s].b.map((b,i)=>`<span class="${w.sets[s]>=(i+1)*2?'':'grau'}">${(i+1)*2}: ${b}</span>`).join(' · ')}</small>`).join('<br>')}</div>`;
- const grp=[['Rüstung',PLAETZE.slice(0,12)],['Waffen',PLAETZE.slice(12,17)],['Schmuck',PLAETZE.slice(17,25)],['Taschen',PLAETZE.slice(25)]];
+ const grp=[['Rüstung',PLAETZE.slice(0,12)],['Waffen',PLAETZE.slice(12,17)],['Schmuck',PLAETZE.slice(17,25)]];
  for(const[n,ps]of grp){h+=`<h3>${n}</h3><div class="slots">`;for(const p of ps){const t=A[p[0]],frei=platzFrei(p),nm=PLATZ_NAME[p[0]]||TYP[p[1]].n;
   if(!frei)h+=`<div class="slot zu"><small>${nm}</small><span>${p[1]=='tasche'?'ab 1.2':'ab Stufe '+p[2]}</span></div>`;
   else h+=`<button class="slot" data-a="platz" data-k="${p[0]}" style="${t?'border-color:'+SEL_FARBE[t.sel]:''}"><small>${nm}</small><span style="color:${t?SEL_FARBE[t.sel]:'#8a7a60'}">${t?(t.set?'◆ ':'')+SEL[t.sel]+(t.plus?' +'+t.plus:''):'leer'}</span></button>`}
   h+='</div>'}
+ h+=`<h3>Taschen</h3><div class="slots">`+taschen().map((t,i)=>`<button class="slot" data-a="tasche" data-i="${i}"><small>${i<2?'Gürteltasche':'Beintasche'}</small><span>${t.trank?TRANK[t.trank].k+' ('+sied().traenke[t.trank]+')':'leer'}</span><small>${t.trank?REGEL[t.regel].replace('…',t.schwelle+' %'):''}</small></button>`).join('')+`</div>`;
  h+=`<button class="gross" data-a="inv">Inventar ${L.inv.length} / ${C('inventar')}<small>Alle gefundenen Teile ansehen</small></button>`;
  h+=`<div class="zeile"><span>Neue Funde automatisch zerlegen</span></div><div class="chips">${[-1,0,1,2,3].map(v=>`<button data-a="autozer" data-i="${v}" class="${L.autoZer==v?'an':''}">${v<0?'Aus':'bis '+SEL[v]}</button>`).join('')}</div><p class="sub">Set-Teile werden nie automatisch zerlegt.</p>`;
  return h}
@@ -197,7 +199,7 @@ function klick(e){const b=e.target.closest('[data-a]');if(!b)return;const a=b.da
  case'zwhoch':case'zwrunter':{const L=S.lauf.ziel.liste,j=a=='zwhoch'?i-1:i+1;if(j>=0&&j<L.length){[L[i],L[j]]=[L[j],L[i]]}}break;
  case'turmzw':{const t=S.lauf.tuerme[UI.turm[0]][UI.turm[1]];if(t)t.zw=b.checked}break;
  case'heldzw':S.lauf.held.zw=b.checked;break;
- case'htab':UI.htab=b.dataset.k;UI.platz=null;UI.item=null;UI.inv=false;UI.anwerben=false;$('inhalt').scrollTop=0;break;
+ case'htab':UI.htab=b.dataset.k;UI.tasche=null;UI.platz=null;UI.item=null;UI.inv=false;UI.anwerben=false;UI.werkWahl=null;UI.tasche=null;$('inhalt').scrollTop=0;break;
  case'platz':UI.platz=b.dataset.k;$('inhalt').scrollTop=0;break;
  case'platzzu':UI.platz=null;break;
  case'inv':UI.inv=true;$('inhalt').scrollTop=0;break;
@@ -214,11 +216,20 @@ function klick(e){const b=e.target.closest('[data-a]');if(!b)return;const a=b.da
  case'qstart':if(akt_questStart(+b.dataset.k))toast('Der Waldläufer bricht auf');else toast('Es läuft schon eine Quest');break;
  case'qabbr':if(UI.qabbr){akt_questAbbruch();UI.qabbr=0}else UI.qabbr=1;break;
  case'kat':S.katOffen=S.katOffen||{};S.katOffen[b.dataset.k]=!S.katOffen[b.dataset.k];break;
- case'stab':UI.stab=b.dataset.k;UI.anwerben=false;break;
+ case'stab':UI.stab=b.dataset.k;UI.anwerben=false;UI.werkWahl=null;break;
  case'anwerben':UI.anwerben=true;$('inhalt').scrollTop=0;break;
  case'anwerbenzu':UI.anwerben=false;break;
  case'werben':if(akt_anwerben(b.dataset.k)){UI.anwerben=false;toast('Willkommen in der Bastion!')}else toast('Nicht genug Gold oder kein Platz');break;
  case'entlassen':if(UI.aktion=='ent'+b.dataset.k){akt_entlassen(+b.dataset.k);UI.aktion=null}else UI.aktion='ent'+b.dataset.k;break;
+ case'werkwahl':UI.werkWahl=b.dataset.k;$('inhalt').scrollTop=0;break;
+ case'werkzu':UI.werkWahl=null;break;
+ case'bestellen':{const r=akt_auftrag(UI.werkWahl,b.dataset.k,b.dataset.t||null,+b.dataset.i||null);if(r)toast(r);else{toast('Auftrag erteilt');UI.werkWahl=null}}break;
+ case'awegl':akt_auftragWeg(b.dataset.k,i);toast('Auftrag zurückgezogen, Material erstattet');break;
+ case'braue':{const x=sied().bew.find(q=>q.id==+b.dataset.k);if(x)x.trank=b.dataset.t}break;
+ case'tasche':UI.tasche=i;$('inhalt').scrollTop=0;break;
+ case'taschezu':UI.tasche=null;break;
+ case'tset':{const t=taschen()[i];t[b.dataset.k]=b.dataset.t||null}break;
+ case'tschw':{const t=taschen()[i];t.schwelle=Math.max(10,Math.min(90,t.schwelle+(+b.dataset.k)))}break;
  case'log':UI.log=true;$('inhalt').scrollTop=0;break;
  case'logzu':UI.log=false;break;
  case'abriss':if(UI.abriss){akt_abreissen(...UI.turm);UI.turm=null;UI.abriss=null}else UI.abriss=1;break;

@@ -5,7 +5,10 @@ function start(){
  V.cv=$('cv');V.ctx=V.cv.getContext('2d');
  laden();NIGHT=istNacht(Date.now());RT.nacht=NIGHT;
  zackig($('kopf-in'),false,true);zackig($('nav-in'),true,false);zackig($('blatt'),true,false);
- groesse();window.addEventListener('resize',()=>{groesse();kameraZiel()});
+ appHoehe();groesse();window.addEventListener('resize',()=>{appHoehe();groesse();kameraZiel()});
+ window.addEventListener('orientationchange',()=>setTimeout(()=>{appHoehe();groesse()},300));window.addEventListener('pageshow',()=>{appHoehe();groesse()});
+ if(window.ResizeObserver)new ResizeObserver(()=>{if($('feld').clientHeight!==V.ch||$('feld').clientWidth!==V.cw){groesse();kameraZiel()}}).observe($('feld'));
+ setInterval(()=>{appHoehe();if($('feld').clientHeight!==V.ch||$('feld').clientWidth!==V.cw){groesse();kameraZiel()}},1000);
  document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>tabOeffnen(b.dataset.t));
  $('zu').onclick=blattZu;$('schilder').addEventListener('click',e=>{const b=e.target.closest('.schild');if(b){if(b.dataset.t=='held')UI.htab='quests';tabOeffnen(b.dataset.t)}});$('inhalt').addEventListener('click',klick);$('inhalt').addEventListener('change',e=>{if(e.target.dataset.cfg)cfgAenderung(e);else klick(e)});
  $('k-vor').onclick=()=>{S.lauf.auto=!S.lauf.auto;toast(S.lauf.auto?'Vorrücken: Nach jeder Stufe geht es weiter':'Halten: Die Stufe wird wiederholt');speichern();kopfAktualisieren()};
@@ -16,7 +19,8 @@ function start(){
  aufholen();requestAnimationFrame(schleife);
  if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
-function aufholen(){if(rechnet)return;const weg=Date.now()-(S.zeit||Date.now());S.zeit=Date.now();if(weg<3000){letzteZeit=performance.now();return}
+function appHoehe(){const st=navigator.standalone||matchMedia('(display-mode: standalone)').matches;const hoch=window.innerHeight>window.innerWidth;let h=window.innerHeight;if(st&&hoch&&screen.height>h)h=screen.height;const alt=document.documentElement.style.getPropertyValue('--apph');if(alt!==h+'px')document.documentElement.style.setProperty('--apph',h+'px')}
+function aufholen(){appHoehe();if(rechnet)return;const weg=Date.now()-(S.zeit||Date.now());S.zeit=Date.now();if(weg<3000){letzteZeit=performance.now();return}
  rechnet=true;nachrechnen(weg,n=>{rechnet=false;S.zeit=Date.now();letzteZeit=performance.now();NIGHT=istNacht(Date.now());RT.dirty=true;speichern();kopfAktualisieren();zeigeAbwesenheit(n)})}
 function schleife(ts){requestAnimationFrame(schleife);if(rechnet)return;
  let dt=(ts-letzteZeit)/1000;letzteZeit=ts;if(dt>3){S.zeit=Date.now()-dt*1000;aufholen();return}dt=Math.min(dt,.1);
