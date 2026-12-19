@@ -97,6 +97,7 @@ function zeichnen(t){
  if(heldWeg()){L(HELD_X,HELD_Y,HELD_X,HELD_Y-34,INK,2);P([[HELD_X,HELD_Y-34],[HELD_X+16,HELD_Y-30],[HELD_X,HELD_Y-25]],'#3d4a2d',1)}
  // Fackeln
  FACKELN.forEach(([x,y],i)=>{at(x,y+1,1,()=>flame(.65,t*1.1+i*1.7))});at(195,742,1.25,()=>flame(1.3,t+3));
+ for(const f of RT.fx){if(f.art=='falle'){const a=f.t/.6;g.strokeStyle=`rgba(60,40,20,${a})`;g.lineWidth=2;for(let i=0;i<8;i++){const w=i*.785;L(f.x+Math.cos(w)*10,f.y+Math.sin(w)*4,f.x+Math.cos(w)*(18+(1-a)*14),f.y+Math.sin(w)*(7+(1-a)*5)-6,`rgba(150,140,120,${a})`,2)}}}
  for(const f of RT.fx){if(f.art=='oel'){const a=f.t/.5;g.fillStyle=`rgba(240,138,42,${.55*a})`;for(let i=0;i<6;i++){g.beginPath();g.arc(f.x+(i-2.5)*9,f.y-4-Math.sin(i)*3,6*(1.5-a)+2,0,7);g.fill()}gl0(f.x,f.y,60,.5*a)}}
  // Funken
  if(NIGHT||V.berg>.5){g.fillStyle='rgba(255,170,80,.85)';for(let i=0;i<34;i++){const p=(t*.04+i*.0731)%1,x=(i*97.3+Math.sin(t*.5+i)*14)%390,y=620-p*480;g.beginPath();g.arc(x,y,.6+((i*13)%5)/6,0,7);g.fill()}}

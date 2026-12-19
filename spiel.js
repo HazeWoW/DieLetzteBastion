@@ -1,6 +1,6 @@
 // Die letzte Bastion – Spiellogik
 'use strict';
-const VERSION='1.2.4';
+const VERSION='1.3 (Teil 1)';
 
 // ================= HIER ANPASSEN (Standardwerte) =================
 // Alle Werte lassen sich im Spiel unter Mehr → Verwaltung ändern.
@@ -17,6 +17,9 @@ const STANDARD={
  heldStufe:3,heldKraft:1,heldGeschick:1,heldAuge:.2,heldSchuss:1.5, // % je Heldenstufe / Attributpunkt / Stufe Bogenschießen
  ausrAttr:50,          // % Wirkung der Attribute auf Ausrüstung
  maxKrit:50,maxSchuesse:3,
+ spezAb:35,            // Heldenstufe für Spezialisierung
+ turmSpezAb:10,        // Turm-Erfahrung für Spezialisierung
+ monsterBonus:2,       // % Schaden je Monsterbuch-Stufe
  brandMax:5,           // höchste Brandstufe
  brandStapel:100,      // % mehr Brandschaden je weiterer Stufe
  truhe:1,              // Faktor Stufentruhe
@@ -44,6 +47,7 @@ const VERWALTUNG=[
  ['Held',[['heldReichweite','Reichweite Waldläufer','',10],['heldStufe','Schaden je Heldenstufe','%',.5],['heldKraft','Kraft je Punkt','% Schaden',.1],['heldGeschick','Geschick je Punkt','% Tempo',.1],['heldAuge','Adlerblick je Punkt','% Krit',.05],['heldSchuss','Bogenschießen je Stufe','% Schaden',.1],['ausrAttr','Attribute auf Ausrüstung','% Wirkung',5],['maxKrit','Höchste Krit-Chance','%',1],['maxSchuesse','Höchstens Schüsse','pro Sekunde',.5]]],
  ['Belohnung',[['truhe','Stufentruhe','Faktor',.05],['goldFaktor','Gold','Faktor',.05],['epFaktor','EP','Faktor',.05],['heldFremdEP','Held-EP aus Turm-Kills','%',1]]],
  ['Turm-Erfahrung',[['turmEP','Erfahrung der Türme','Faktor',.05],['turmErfBonus','Schaden je Erfahrungsstufe','%',.5]]],
+ ['Spezialisierung und Monsterbuch',[['spezAb','Waldläufer-Spezialisierung ab','Heldenstufe',1],['turmSpezAb','Turm-Spezialisierung ab','Erfahrung',1],['monsterBonus','Monsterbuch je Stufe','% Schaden',.5]]],
  ['Brand',[['brandMax','Höchste Brandstufe','',1],['brandStapel','Mehr Brandschaden je Stufe','%',10]]],
  ['Nacht',[['nachtVon','Ruhe ab','Uhr',1],['nachtBis','Ruhe bis','Uhr',1],['nachtGegner','Gegner in der Nacht','%',5]]],
  ['Mauer und Burg',[['reparatur','Selbstreparatur','% pro Minute',.1],['burgErholung','Burg-Erholung','% pro Minute',.5]]],
@@ -186,19 +190,21 @@ const epMul=L=>.5*Math.pow(1.10,L-1)*C('epFaktor');
 function istBossStufe(L){return L%Math.max(1,Math.round(C('bossAlle')))===0}
 function stufenDauer(){return C('stufenDauer')+30*fl('lange')}
 function istNacht(ms){const h=new Date(ms).getHours()+new Date(ms).getMinutes()/60,a=C('nachtVon'),b=C('nachtBis');return a>b?(h>=a||h<b):(h>=a&&h<b)}
-function secMax(i){const a=S.lauf.abschnitte[i];return 250*Math.pow(1.12,a.lvl-1)*MATB[MAT[matIndex(a.lvl)][2]]*(i==2?1.2:SEK[i].art=='turm'?1.1:1)*(1+AW().mauer/100)*(1+(S.lauf.sied?S.lauf.sied.steinBonus[i]:0)/100)}
+function secMax(i){const a=S.lauf.abschnitte[i];return 250*Math.pow(1.12,a.lvl-1)*MATB[MAT[matIndex(a.lvl)][2]]*(i==2?1.2:SEK[i].art=='turm'?1.1:1)*(1+AW().mauer/100)*(1+wachBanner(i))*(1+(S.lauf.sied?S.lauf.sied.steinBonus[i]:0)/100)}
 function burgMax(){return 500*Math.pow(1.1,S.lauf.stufe-1)*(1+.2*fl('burg'))}
 function slotsFrei(i){return Math.min(SEK[i].slots.length,1+fl('plaetze'))}
-function bannerMul(si){let b=0;const T=S.lauf.tuerme;for(let j=Math.max(0,si-1);j<=Math.min(4,si+1);j++)for(const t of T[j])if(t&&t.typ=='banner')b+=bannerBuff(t);return 1+b}
+function bannerMul(si){let b=0;const T=S.lauf.tuerme;for(let j=Math.max(0,si-1);j<=Math.min(4,si+1);j++)for(const t of T[j])if(t&&t.typ=='banner'){if(t.spez=='b')continue;if(t.spez=='a'){if(j==si)b+=2*bannerBuff(t)}else b+=bannerBuff(t)}return 1+b}
+function wachBanner(si){let b=0;const T=S.lauf.tuerme;for(let j=Math.max(0,si-1);j<=Math.min(4,si+1);j++)for(const t of T[j]||[])if(t&&t.typ=='banner'&&t.spez=='b')b+=.25;return b}
 function erfMul(t){return Math.pow(1+C('turmErfBonus')/100,t.erf)}
 function artMul(typ){return 1+.05*fl('f_'+typ)}
 function bannerBuff(t){return tw('banner','buff')/100*erfMul(t)*artMul('banner')}
-function turmDmg(t,si){return tw(t.typ,'dmg')*erfMul(t)*artMul(t.typ)*bannerMul(si)*(1+AW().turm/100)}
-function turmIv(t){return tw(t.typ,'iv')}
+function turmDmg(t,si){return tw(t.typ,'dmg')*erfMul(t)*artMul(t.typ)*bannerMul(si)*(1+AW().turm/100)*spezDmg(t)}
+function spezDmg(t){return t.spez=='b'?({bogen:1.5,balliste:1.3,kessel:1.8}[t.typ]||1):1}
+function turmIv(t){return tw(t.typ,'iv')*(t.spez=='b'?({bogen:1.25,kessel:1.3}[t.typ]||1):1)}
 function turmBedarf(n){return 50*Math.pow(1.3,n)}
 function erfahrung(t){const b=turmBedarf(t.erf);return{stufe:t.erf,anteil:t.xp/b,rest:t.dmg>0&&t.xpGes>0?Math.ceil((b-t.xp)/(t.xpGes/t.dmg)):null}}
 function turmXP(t,x){x*=C('turmEP')*(1+.1*fl('ausbildung'));t.xp+=x;t.xpGes+=x;while(t.xp>=turmBedarf(t.erf)){t.xp-=turmBedarf(t.erf);t.erf++;if(RT.live&&t.erf%5==0)toast(`${TURM[t.typ].name} erreicht Erfahrung ${t.erf}`)}}
-function turmRw(t){return tw(t.typ,'rw')*(1+.03*fl('reichweite'))}
+function turmRw(t){return tw(t.typ,'rw')*(1+.03*fl('reichweite'))*(t.typ=='bogen'&&t.spez=='b'?1.2:1)}
 function turmRwMax(t){return tw(t.typ,'rw')*1.3}
 function kosten(base,lvl,f=1.38){const o={};for(const k in base)o[k]=Math.ceil(base[k]*Math.pow(f,lvl-1)*C('kostenFaktor'));return o}
 function turmBauKosten(typ){const o={};for(const k in TURM[typ].bau)o[k]=Math.ceil(TURM[typ].bau[k]*C('kostenFaktor'));return o}
@@ -218,7 +224,9 @@ function heldDmg(){const H=S.lauf.held,A=AW();return 7*Math.pow(1+C('heldStufe')
 function heldRw(){return C('heldReichweite')*(1+.03*fl('falke'))*(1+Math.min(10,AW().rw)/100)}
 function heldRwMax(){return C('heldReichweite')*1.3*1.1}
 function heldIv(){const A=AW();return Math.max(1/Math.max(.1,C('maxSchuesse')),.9/(1+C('heldGeschick')/100*(S.lauf.held.attr.geschick+A.geschick))/(1+A.tempo/100)/(1+trankBuff('tempo')))}
-function heldKrit(){const H=S.lauf.held;return Math.min(C('maxKrit')/100+trankBuff('krit'),trankBuff('krit')+.05+C('heldAuge')/100*(H.attr.auge+AW().auge)+AW().krit/100+.002*(H.skills.praez.l-1)+.01*fl('adler'))}
+function heldKrit(){const H=S.lauf.held;return Math.min(C('maxKrit')/100+trankBuff('krit')+(heldSpez()=='scharf'?.1*spezG():0),trankBuff('krit')+.05+C('heldAuge')/100*(H.attr.auge+AW().auge)+AW().krit/100+.002*(H.skills.praez.l-1)+.01*fl('adler'))}
+function heldSpez(){const H=S.lauf.held;return H.lvl>=C('spezAb')?H.spez:null}
+function spezG(){return 1+Math.max(0,S.lauf.held.lvl-C('spezAb'))*.01}
 function heldKritMul(){return 1.8+.04*(S.lauf.held.skills.praez.l-1)+AW().kritdmg/100}
 function spielerDps(){let d=heldWeg()?0:heldDmg()/heldIv()*(1+heldKrit()*(heldKritMul()-1));S.lauf.tuerme.forEach((r,si)=>r.forEach(t=>{if(t&&TURM[t.typ].dmg)d+=turmDmg(t,si)/turmIv(t)*(t.typ=='feuer'?3:1)}));return d}
 
@@ -235,7 +243,7 @@ function spawnBoss(){if(RT.boss&&!RT.boss.tot)return;const L=S.lauf.stufe,a=C('b
  const hp=GEGNER.boss.hp*hpMul(L)*(1-a)+a*spielerDps()*90;RT.boss=spawn('boss',{hp,si:2,tx:195,ty:590,bnr:(nr+BOSSE.length)%BOSSE.length,x:195,gold:GEGNER.boss.gold*goldMul(L)});RT.boss.name=BOSSE[RT.boss.bnr].name;RT.boss.max=hp;RT.boss.hp=hp}
 
 function schaden(e,amt,quelle){
- if(e.tot||amt<=0)return 0;amt*=1-e.armor;const echt=Math.min(e.hp,amt);e.hp-=echt;e.hit=.12;
+ if(e.tot||amt<=0)return 0;amt*=(1-e.armor)*(1+C('monsterBonus')/100*mbStufe(e.typ));const echt=Math.min(e.hp,amt);e.hp-=echt;e.hit=.12;
  const anteil=echt/e.max;
  if(quelle&&quelle.t){turmXP(quelle.t,e.ep*anteil);quelle.t.dmg+=echt;
   const bm=bannerMul(quelle.si);if(bm>1){const T=S.lauf.tuerme;for(let j=Math.max(0,quelle.si-1);j<=Math.min(4,quelle.si+1);j++)for(const b of T[j])if(b&&b.typ=='banner')turmXP(b,e.ep*anteil*(bannerBuff(b)/bm))}
@@ -246,7 +254,7 @@ function toeten(e,q){if(e.tot)return;e.tot=true;const L=S.lauf,st=S.ewig.stats;L
  const d=GEGNER[e.typ];if(d.drop)for(const k in d.drop){const[p,a,b]=d.drop[k];if(Math.random()<p)L.res[k]=(L.res[k]||0)+a+Math.floor(Math.random()*(b-a+1))}
  const gl=.02*fl('gelehrt');if(e.typ=='champion'&&Math.random()<gl)L.res.wissen++;
  if(e.typ!='champion'&&e.typ!='boss'&&S.lauf.hoechste>=40&&Math.random()<.001*fl('gelehrt'))L.res.wissen++;
- st.kills[e.typ]=(st.kills[e.typ]||0)+1;if(q&&q.t)q.t.kills++;
+ st.kills[e.typ]=(st.kills[e.typ]||0)+1;{const n=st.kills[e.typ];if(MB_SCHWELLEN.includes(n)||(n>30000&&n%10000==0)){RT.mb=null;if(RT.live)toast(`Monsterbuch: ${e.typ=='boss'?'Bosse':GEGNER[e.typ].name} Stufe ${mbStufeVon(n)}`,1);logEintrag(`Monsterbuch: ${e.typ=='boss'?'Bosse':GEGNER[e.typ].name} Stufe ${mbStufeVon(n)}`,RT.simZeit)}}if(q&&q.t)q.t.kills++;
  if(e.typ=='champion'){st.champions++;meldung('Champion besiegt!',e)}
  kampfBeute(e);
  if(e.typ=='boss'){st.bosse++;let w=1+Math.floor(S.lauf.stufe/10);for(let i=0,n=w;i<n;i++)if(Math.random()<gl)w++;if(S.lauf.stufe>(L.bossRekord||0)){L.bossRekord=S.lauf.stufe;w+=1+Math.floor(S.lauf.stufe/10)}L.res.wissen+=w;L.res.eisen+=5+Math.floor(S.lauf.stufe/2);L.res.stein+=10+S.lauf.stufe;meldung(`${e.name} ist gefallen! +${w} Wissen`,e,1)}
@@ -264,7 +272,11 @@ function zielWahl(x,y,rw,folgt,filter){if(RT.fokus&&!RT.fokus.tot){const e=RT.fo
  if(folgt){const Z=S.lauf.ziel;for(const typ of Z.liste){if(!Z.an[typ])continue;const t=k.find(e=>e.typ==typ);if(t)return t}}
  return k[0]}
 function brandMul(e){return 1+Math.max(0,(e.brandSt||1)-1)*C('brandStapel')/100}
-function anzuenden(e,dps,dauer,q){if(e.tot)return;e.brandSt=e.brand>0?Math.min(Math.max(1,Math.round(C('brandMax'))),(e.brandSt||1)+1):1;if(dps>=e.brandDps||e.brand<=0){e.brandDps=dps;e.brandQ=q}else e.brandDps=Math.max(e.brandDps,dps);e.brand=Math.max(e.brand,dauer)}
+function anzuenden(e,dps,dauer,q,stufen=1,maxPlus=0){if(e.tot)return;e.brandMaxPlus=Math.max(e.brand>0?(e.brandMaxPlus||0):0,maxPlus);const mx=Math.max(1,Math.round(C('brandMax')))+e.brandMaxPlus;e.brandSt=e.brand>0?Math.min(mx,(e.brandSt||1)+stufen):Math.min(mx,stufen);if(dps>=e.brandDps||e.brand<=0){e.brandDps=dps;e.brandQ=q}else e.brandDps=Math.max(e.brandDps,dps);e.brand=Math.max(e.brand,dauer)}
+const MB_SCHWELLEN=[100,1000,5000,10000,20000,30000];
+function mbStufeVon(n){let s=0;for(const x of MB_SCHWELLEN)if(n>=x)s++;if(n>=30000)s+=Math.floor((n-30000)/10000);return s}
+function mbNaechste(n){for(const x of MB_SCHWELLEN)if(n<x)return x;return 30000+(Math.floor((n-30000)/10000)+1)*10000}
+function mbStufe(typ){RT.mb=RT.mb||{};if(RT.mb[typ]===undefined)RT.mb[typ]=mbStufeVon(S.ewig.stats.kills[typ]||0);return RT.mb[typ]}
 function inRadius(x,y,r){return RT.gegner.filter(e=>!e.tot&&(e.x-x)**2+((e.y-y)*1.4)**2<=r*r)}
 
 function schritt(dt,now){
@@ -277,11 +289,13 @@ function schritt(dt,now){
   {const w=gewichte(L.stufe);let s=0;for(const a of w)s+=a[1];let r=Math.random()*s;let typ='ork';for(const a of w){r-=a[1];if(r<=0){typ=a[0];break}}spawn(typ)}}
  if(RT.champPlan&&RT.champPlan.length&&L.timer>=RT.champPlan[0]){RT.champPlan.shift();if(!nacht&&L.stufe>=3){spawn('champion');if(RT.live)toast('Ein Champion erscheint!')}}
  // Bewegen & Angreifen
+ const fallenFeld=heldSpez()=='falle'&&!heldWeg()?Math.min(.6,.25*spezG()):0;
  for(const e of RT.gegner){if(e.tot)continue;
   if(e.brand>0){e.brand-=dt;schaden(e,e.brandDps*brandMul(e)*dt,e.brandQ);if(e.brand<=0)e.brandSt=0}
   if(e.tot)continue;
   if(e.hit>0)e.hit-=dt;
-  if(!e.an){const dx=e.tx-e.x,dy=e.ty-e.y,d=Math.hypot(dx,dy),tiefe=(e.y-HOR)/(600-HOR),v=e.spd*(.55+.45*tiefe)*dt;
+  if(e.stun>0){e.stun-=dt;continue}let vm=1;if(e.langsam>0){e.langsam-=dt;vm*=1-e.langsamF}if(fallenFeld&&e.y>460)vm*=1-fallenFeld;
+  if(!e.an){const dx=e.tx-e.x,dy=e.ty-e.y,d=Math.hypot(dx,dy),tiefe=(e.y-HOR)/(600-HOR),v=e.spd*(.55+.45*tiefe)*dt*vm;
    if(d<=v){e.x=e.tx;e.y=e.ty;e.an=true}else{e.x+=dx/d*v;e.y+=dy/d*v}e.ph+=dt*e.spd*.25}
   else{const d=GEGNER[e.typ];
    if(d.fern){e.cd-=dt;if(e.cd<=0){e.cd=6;const fd=RT.live?1.4*C('flugZeit'):0,si=e.si,dm=18*dmgMul(L.stufe);if(RT.live)RT.geschosse.push({art:'fels',x0:e.x,y0:e.y-40,x1:SEK[si].x+SEK[si].w/2,y1:SEK[si].top,t:0,d:fd});wirk(fd,()=>mauerTreffer(si,dm))}}
@@ -293,7 +307,7 @@ function schritt(dt,now){
  if(!heldWeg())heldSchritt(dt);else RT.heldCd=0;
  questSchritt(now);siedSchritt(dt,now);
  // Reparatur
- const rep=C('reparatur')/100/60*(1+.3*fl('maurer'));L.abschnitte.forEach((a,i)=>{const m=secMax(i);a.hp=Math.min(m,a.hp+m*rep*dt);if(a.bresche&&a.hp>=m*.1)a.bresche=false});
+ const rep=C('reparatur')/100/60*(1+.3*fl('maurer'));L.abschnitte.forEach((a,i)=>{const m=secMax(i);a.hp=Math.min(m,a.hp+m*rep*(1+wachBanner(i))*dt);if(a.bresche&&a.hp>=m*.1)a.bresche=false});
  const bm=burgMax();if(!RT.burgAngriff)L.burg=Math.min(bm,L.burg+bm*C('burgErholung')/100/60*dt);RT.burgAngriff=false;
  if(L.burg<=0){niederlage('Die Burg ist gefallen');return}
  // Aufräumen
@@ -307,12 +321,12 @@ function mauerTreffer(si,dmg){const a=S.lauf.abschnitte[si];sied().angriff[si]+=
 
 function turmFeuer(t,si,sl,def){
  const sx=SEK[si].slots[sl],sy=SEK[si].dy-20,d=turmDmg(t,si),q={t,si};
- if(t.typ=='kessel'){const z=RT.gegner.filter(e=>!e.tot&&e.an&&e.si==si);if(!z.length)return false;const sym=AW().feuerSym;for(const e of z){schaden(e,d*(sym&&e.brand>0?1.3:1),q);if(sym)anzuenden(e,d*.25*(1+AW().brand/100),3,q)}if(RT.live)fx('oel',SEK[si].x+SEK[si].w/2,SEK[si].front,si);anim(si,sl);return true}
+ if(t.typ=='kessel'){const z=RT.gegner.filter(e=>!e.tot&&e.an&&e.si==si);if(!z.length)return false;const sym=AW().feuerSym;for(const e of z){schaden(e,d*(sym&&e.brand>0?1.3:1),q);if(t.spez=='a'){e.langsam=3;e.langsamF=.3}if(sym)anzuenden(e,d*.25*(1+AW().brand/100),3,q)}if(RT.live)fx('oel',SEK[si].x+SEK[si].w/2,SEK[si].front,si);anim(si,sl);return true}
  const e=t.typ=='feuer'?(zielWahl(sx,sy,turmRw(t),t.zw,o=>!(o.brand>0))||zielWahl(sx,sy,turmRw(t),t.zw)):zielWahl(sx,sy,turmRw(t),t.zw);if(!e)return false;
- if(t.typ=='bogen'){const pd=d*(1-e.armor);e.pend=(e.pend||0)+pd;wirk(schuss('pfeil',sx,sy,e),()=>{e.pend-=pd;schaden(e,d,q)})}
- else if(t.typ=='balliste'){const n=Math.max(1,Math.round(tw('balliste','pierce')));wirk(schuss('bolzen',sx,sy,e),()=>{const reihe=RT.gegner.filter(o=>!o.tot&&Math.abs(o.x-e.x)<26&&o.y<=e.y+2).sort((a,b)=>b.y-a.y).slice(0,n);for(const o of reihe)schaden(o,d*(GEGNER[o.typ].gross?def.gross:1),q)})}
- else if(t.typ=='katapult'){wirk(schuss('stein',sx,sy,e),()=>{for(const o of inRadius(e.x,e.y,def.splash))schaden(o,d,q)})}
- else if(t.typ=='feuer'){wirk(schuss('feuer',sx,sy,e),()=>{const bd=tw('feuer','brand')*erfMul(t)*artMul('feuer')*bannerMul(si)*(1+AW().brand/100),sym=AW().feuerSym;for(const o of inRadius(e.x,e.y,def.splash)){schaden(o,d*(sym&&o.brand>0?1.3:1),q);anzuenden(o,bd,4,q)}})}
+ if(t.typ=='bogen'){if(t.spez=='a'){const z=[e,...nahsteZiele(sx,sy,turmRw(t),4).filter(o=>o!==e)].slice(0,3);for(const o of z)wirk(schuss('pfeil',sx,sy,o),()=>schaden(o,d*.6,q))}else{const pd=d*(1-e.armor);e.pend=(e.pend||0)+pd;wirk(schuss('pfeil',sx,sy,e),()=>{e.pend-=pd;schaden(e,d,q)})}}
+ else if(t.typ=='balliste'){const n=t.spez=='a'?4:t.spez=='b'?1:Math.max(1,Math.round(tw('balliste','pierce')));const gm=t.spez=='b'?3:def.gross;wirk(schuss('bolzen',sx,sy,e),()=>{const reihe=RT.gegner.filter(o=>!o.tot&&Math.abs(o.x-e.x)<26&&o.y<=e.y+2).sort((a,b)=>b.y-a.y).slice(0,n);for(const o of reihe)schaden(o,d*(GEGNER[o.typ].gross?gm:1),q)})}
+ else if(t.typ=='katapult'){const r=def.splash*(t.spez=='a'?1.6:1);wirk(schuss('stein',sx,sy,e),()=>{for(const o of inRadius(e.x,e.y,r)){schaden(o,d,q);if(t.spez=='b')anzuenden(o,d*.15*(1+AW().brand/100),4,q)}})}
+ else if(t.typ=='feuer'){wirk(schuss('feuer',sx,sy,e),()=>{const bd=tw('feuer','brand')*erfMul(t)*artMul('feuer')*bannerMul(si)*(1+AW().brand/100),sym=AW().feuerSym;const r=def.splash*(t.spez=='a'?1.5:1);for(const o of inRadius(e.x,e.y,r)){schaden(o,d*(sym&&o.brand>0?1.3:1),q);anzuenden(o,bd,4,q,t.spez=='b'?2:1,t.spez=='b'?3:0)}if(t.spez=='a'){const n=nahsteZiele(e.x,e.y,60,6,o=>!(o.brand>0))[0];if(n)anzuenden(n,bd*.6,4,q)}})}
  anim(si,sl);return true}
 function wirk(d,fn){if(RT.live&&d>0)RT.wirk.push({t:d,fn});else fn()}
 function anim(si,sl){if(RT.live)RT.fx.push({art:'rec',si,sl,t:.3})}
@@ -320,13 +334,14 @@ function schuss(art,x,y,e){if(!RT.live)return 0;const x1=e.x,y1=e.y-GEGNER[e.typ
 function fx(art,x,y,si){RT.fx.push({art,x,y,si,t:.5})}
 
 function heldSchritt(dt){const H=S.lauf.held;RT.heldCd-=dt;const dmg=heldDmg(),q={held:1};
- const treff0=(e,mul)=>{let d=dmg*mul;const k=Math.random()<heldKrit();if(k){d*=heldKritMul();skillXP('praez',1)}schaden(e,d,q);return k};const treff=(e,mul,art='pfeil')=>{const pd=dmg*mul*(1-e.armor);e.pend=(e.pend||0)+pd;wirk(schuss(art,HELD_X+8,HELD_Y-55,e),()=>{e.pend-=pd;treff0(e,mul)})};
+ const sp=heldSpez();const treff0=(e,mul)=>{let d=dmg*mul;const k=Math.random()<heldKrit();if(k){d*=heldKritMul();skillXP('praez',1)}schaden(e,d,q);if(sp=='feuer'&&Math.random()<Math.min(.8,.3*spezG()))anzuenden(e,dmg*.3*(1+AW().brand/100),4,q);return k};const treff=(e,mul,art='pfeil')=>{const pd=dmg*mul*(1-e.armor);e.pend=(e.pend||0)+pd;wirk(schuss(art,HELD_X+8,HELD_Y-55,e),()=>{e.pend-=pd;treff0(e,mul)})};
  let n=0;while(RT.heldCd<=0&&n<5){n++;const ze=zielWahl(HELD_X,HELD_Y,heldRw(),H.zw);if(!ze){RT.heldCd=.2;break}treff(ze,1);skillXP('schuss',1);RT.heldRec=.25;RT.heldCd+=heldIv()}
  for(const k of['multi','brand','kopf']){const sk=SKILLS[k];if(H.lvl<sk.ab)continue;RT.skillCd[k]-=dt;if(RT.skillCd[k]>0)continue;const l=H.skills[k].l;
-  if(k=='multi'){const z=nahsteZiele(HELD_X,HELD_Y,heldRw(),2+Math.floor(l/3)+AW().multiPlus);if(!z.length)continue;for(const e of z)treff(e,.6+.01*l);skillXP('multi',z.length)}
-  if(k=='brand'){const ziel=zielWahl(HELD_X,HELD_Y,heldRw(),H.zw);if(!ziel)continue;wirk(schuss('feuer',HELD_X+8,HELD_Y-55,ziel),()=>{const ts=inRadius(ziel.x,ziel.y,30);for(const e of ts){treff0(e,1.2+.08*l);anzuenden(e,dmg*.4*(1+.08*l)*(1+AW().brand/100),4,q)}skillXP('brand',ts.length)})}
+  if(k=='multi'){const z=nahsteZiele(HELD_X,HELD_Y,heldRw(),2+Math.floor(l/3)+AW().multiPlus);if(!z.length)continue;for(const e of z){treff(e,.6+.01*l);if(sp=='falle'){e.langsam=3;e.langsamF=.3}}skillXP('multi',z.length)}
+  if(k=='brand'){const ziel=zielWahl(HELD_X,HELD_Y,heldRw(),H.zw);if(!ziel)continue;wirk(schuss('feuer',HELD_X+8,HELD_Y-55,ziel),()=>{const ts=inRadius(ziel.x,ziel.y,sp=='feuer'?45:30);for(const e of ts){treff0(e,1.2+.08*l);anzuenden(e,dmg*.4*(1+.08*l)*(1+AW().brand/100),4,q)}skillXP('brand',ts.length)})}
   if(k=='kopf'){const rw=heldRw();const z=RT.fokus&&!RT.fokus.tot&&(RT.fokus.x-HELD_X)**2+(RT.fokus.y-HELD_Y)**2<=rw*rw?[RT.fokus]:RT.gegner.filter(e=>!e.tot&&(e.x-HELD_X)**2+(e.y-HELD_Y)**2<=rw*rw).sort((a,b)=>b.hp-a.hp);if(!z.length)continue;treff(z[0],6+.3*l,'bolzen');skillXP('kopf',1)}
-  RT.skillCd[k]=sk.cd*(k=='brand'?AW().brandCd:1)}
+  RT.skillCd[k]=sk.cd*(k=='brand'?AW().brandCd:1)*(k=='kopf'&&sp=='scharf'?.6:1)}
+ if(sp=='falle'){RT.falleCd=(RT.falleCd??5)-dt;if(RT.falleCd<=0){const z=nahsteZiele(HELD_X,HELD_Y,heldRw(),1)[0];if(z){const ts=inRadius(z.x,z.y,35);for(const e of ts){schaden(e,dmg*3*spezG(),q);e.stun=2}if(RT.live)RT.fx.push({art:'falle',x:z.x,y:z.y,t:.6});RT.falleCd=15}else RT.falleCd=1}}
  if(RT.heldRec>0)RT.heldRec-=dt}
 
 function stufeEnde(){const L=S.lauf;L.timer=0;
