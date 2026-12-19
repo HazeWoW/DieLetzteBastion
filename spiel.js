@@ -1,6 +1,6 @@
 // Die letzte Bastion – Spiellogik
 'use strict';
-const VERSION='1.1.1';
+const VERSION='1.2 (Teil 1)';
 
 // ================= HIER ANPASSEN (Standardwerte) =================
 // Alle Werte lassen sich im Spiel unter Mehr → Verwaltung ändern.
@@ -14,6 +14,9 @@ const STANDARD={
  champ0:40,champ1:40,champ2:20, // % Chance auf 0/1/2 Champions pro Stufe (nur tagsüber)
  maxGegner:60,         // Höchstzahl gleichzeitiger Gegner
  heldReichweite:300,   // Reichweite des Waldläufers
+ heldStufe:3,heldKraft:1,heldGeschick:1,heldAuge:.2,heldSchuss:1.5, // % je Heldenstufe / Attributpunkt / Stufe Bogenschießen
+ ausrAttr:50,          // % Wirkung der Attribute auf Ausrüstung
+ maxKrit:50,maxSchuesse:3,
  truhe:1,              // Faktor Stufentruhe
  turmEP:1,             // Faktor Turm-Erfahrung
  turmErfBonus:8,       // % Schaden je Erfahrungsstufe der Türme
@@ -36,7 +39,7 @@ const STANDARD={
 const VERWALTUNG=[
  ['Stufen',[['stufenDauer','Stufendauer','Sekunden',10],['bossAlle','Boss alle … Stufen','',1],['bossAnteil','Boss: Anteil nach deiner Stärke','%',1]]],
  ['Gegner',[['gegnerLP','Lebenspunkte','Faktor',.05],['gegnerAnzahl','Anzahl','Faktor',.05],['gegnerSchaden','Schaden an Mauer/Burg','Faktor',.05],['champ0','Keine Champions','% Chance je Stufe',1],['champ1','Ein Champion','% Chance je Stufe',1],['champ2','Zwei Champions','% Chance je Stufe',1],['maxGegner','Höchstens gleichzeitig','',5]]],
- ['Held',[['heldReichweite','Reichweite Waldläufer','',10]]],
+ ['Held',[['heldReichweite','Reichweite Waldläufer','',10],['heldStufe','Schaden je Heldenstufe','%',.5],['heldKraft','Kraft je Punkt','% Schaden',.1],['heldGeschick','Geschick je Punkt','% Tempo',.1],['heldAuge','Adlerblick je Punkt','% Krit',.05],['heldSchuss','Bogenschießen je Stufe','% Schaden',.1],['ausrAttr','Attribute auf Ausrüstung','% Wirkung',5],['maxKrit','Höchste Krit-Chance','%',1],['maxSchuesse','Höchstens Schüsse','pro Sekunde',.5]]],
  ['Belohnung',[['truhe','Stufentruhe','Faktor',.05],['goldFaktor','Gold','Faktor',.05],['epFaktor','EP','Faktor',.05],['heldFremdEP','Held-EP aus Turm-Kills','%',1]]],
  ['Turm-Erfahrung',[['turmEP','Erfahrung der Türme','Faktor',.05],['turmErfBonus','Schaden je Erfahrungsstufe','%',.5]]],
  ['Nacht',[['nachtVon','Ruhe ab','Uhr',1],['nachtBis','Ruhe bis','Uhr',1],['nachtGegner','Gegner in der Nacht','%',5]]],
@@ -88,7 +91,7 @@ const TURM_REIHE=['bogen','balliste','kessel','katapult','feuer','banner'];
 function tw(typ,k){return C(`t_${typ}_${k}`)}
 
 const SKILLS={
- schuss:{name:'Bogenschießen',ab:1,text:l=>`+${l*3} % Schaden`,wie:'steigt mit jedem Schuss'},
+ schuss:{name:'Bogenschießen',ab:1,text:l=>`+${((l-1)*C('heldSchuss')).toLocaleString('de-DE',{maximumFractionDigits:1})} % Schaden`,wie:'steigt mit jedem Schuss'},
  praez:{name:'Präzision',ab:1,text:l=>`+${(l*.2).toFixed(1)} % Krit, +${l*4} % Krit-Schaden`,wie:'steigt mit jedem kritischen Treffer'},
  multi:{name:'Mehrfachschuss',ab:3,cd:8,text:l=>`${2+Math.floor(l/3)+(S&&S.lauf?AW().multiPlus:0)} Ziele, je ${60+l} % Schaden`,wie:'steigt mit jedem getroffenen Ziel'},
  brand:{name:'Brandpfeil',ab:8,cd:12,text:l=>`${120+l*8} % Schaden in der Fläche, Brand`,wie:'steigt mit jedem getroffenen Ziel'},
@@ -177,7 +180,7 @@ const epMul=L=>.5*Math.pow(1.10,L-1)*C('epFaktor');
 function istBossStufe(L){return L%Math.max(1,Math.round(C('bossAlle')))===0}
 function stufenDauer(){return C('stufenDauer')+30*fl('lange')}
 function istNacht(ms){const h=new Date(ms).getHours()+new Date(ms).getMinutes()/60,a=C('nachtVon'),b=C('nachtBis');return a>b?(h>=a||h<b):(h>=a&&h<b)}
-function secMax(i){const a=S.lauf.abschnitte[i];return 250*Math.pow(1.12,a.lvl-1)*MATB[MAT[matIndex(a.lvl)][2]]*(i==2?1.2:SEK[i].art=='turm'?1.1:1)*(1+AW().mauer/100)}
+function secMax(i){const a=S.lauf.abschnitte[i];return 250*Math.pow(1.12,a.lvl-1)*MATB[MAT[matIndex(a.lvl)][2]]*(i==2?1.2:SEK[i].art=='turm'?1.1:1)*(1+AW().mauer/100)*(1+(S.lauf.sied?S.lauf.sied.steinBonus[i]:0)/100)}
 function burgMax(){return 500*Math.pow(1.1,S.lauf.stufe-1)*(1+.2*fl('burg'))}
 function slotsFrei(i){return Math.min(SEK[i].slots.length,1+fl('plaetze'))}
 function bannerMul(si){let b=0;const T=S.lauf.tuerme;for(let j=Math.max(0,si-1);j<=Math.min(4,si+1);j++)for(const t of T[j])if(t&&t.typ=='banner')b+=bannerBuff(t);return 1+b}
@@ -193,7 +196,7 @@ function turmRw(t){return tw(t.typ,'rw')*(1+.03*fl('reichweite'))}
 function turmRwMax(t){return tw(t.typ,'rw')*1.3}
 function kosten(base,lvl,f=1.38){const o={};for(const k in base)o[k]=Math.ceil(base[k]*Math.pow(f,lvl-1)*C('kostenFaktor'));return o}
 function turmBauKosten(typ){const o={};for(const k in TURM[typ].bau)o[k]=Math.ceil(TURM[typ].bau[k]*C('kostenFaktor'));return o}
-function mauerKosten(i){const l=S.lauf.abschnitte[i].lvl,b=14*Math.pow(1.11,l-1)*C('kostenFaktor')*(i==2?1.15:1),c=x=>Math.max(1,Math.ceil(x));
+function mauerKosten(i){const l=S.lauf.abschnitte[i].lvl,b=14*Math.pow(1.11,l-1)*C('kostenFaktor')*(i==2?1.15:1)*(1-steinmetzRabatt()),c=x=>Math.max(1,Math.ceil(x));
  if(l<12)return{holz:c(b),gold:c(b*.8)};if(l<20)return{holz:c(b*.6),stein:c(b*.6),gold:c(b*.6)};if(l<36)return{stein:c(b),gold:c(b*.7)};if(l<55)return{stein:c(b*.6),eisen:c(b*.4),gold:c(b*.6)};if(l<75)return{eisen:c(b*.7),gold:c(b*.8)};
  return{eisen:c(b*.7),gold:c(b),wissen:Math.ceil(l/(l<95?30:l<120?25:20))}}
 function ausbauName(l){const h=hauptIndex(l),n=AUSBAU_NAMEN[Math.min(6,h)];return n[(l-HAUPT[h][0])%n.length]}
@@ -205,11 +208,11 @@ function forschDauer(f){return f.d0*Math.pow(1.5,fl(f.key))}
 // Held
 function heldEPBedarf(l){return 60*Math.pow(1.25,l-1)}
 function skillBedarf(l){return 15*Math.pow(1.18,l-1)}
-function heldDmg(){const H=S.lauf.held,A=AW();return 7*Math.pow(1.08,H.lvl-1)*(1+.03*(H.attr.kraft+A.kraft))*(1+A.dmg/100)*(1+.03*(H.skills.schuss.l-1))*(1+.06*fl('schaerfe'))}
+function heldDmg(){const H=S.lauf.held,A=AW();return 7*Math.pow(1+C('heldStufe')/100,H.lvl-1)*(1+C('heldKraft')/100*(H.attr.kraft+A.kraft))*(1+A.dmg/100)*(1+C('heldSchuss')/100*(H.skills.schuss.l-1))*(1+.06*fl('schaerfe'))}
 function heldRw(){return C('heldReichweite')*(1+.03*fl('falke'))*(1+Math.min(10,AW().rw)/100)}
 function heldRwMax(){return C('heldReichweite')*1.3*1.1}
-function heldIv(){const A=AW();return Math.max(.12,.9/(1+.02*(S.lauf.held.attr.geschick+A.geschick))/(1+A.tempo/100))}
-function heldKrit(){const H=S.lauf.held;return Math.min(.75,.05+.005*(H.attr.auge+AW().auge)+AW().krit/100+.002*(H.skills.praez.l-1)+.01*fl('adler'))}
+function heldIv(){const A=AW();return Math.max(1/Math.max(.1,C('maxSchuesse')),.9/(1+C('heldGeschick')/100*(S.lauf.held.attr.geschick+A.geschick))/(1+A.tempo/100))}
+function heldKrit(){const H=S.lauf.held;return Math.min(C('maxKrit')/100,.05+C('heldAuge')/100*(H.attr.auge+AW().auge)+AW().krit/100+.002*(H.skills.praez.l-1)+.01*fl('adler'))}
 function heldKritMul(){return 1.8+.04*(S.lauf.held.skills.praez.l-1)+AW().kritdmg/100}
 function spielerDps(){let d=heldWeg()?0:heldDmg()/heldIv()*(1+heldKrit()*(heldKritMul()-1));S.lauf.tuerme.forEach((r,si)=>r.forEach(t=>{if(t&&TURM[t.typ].dmg)d+=turmDmg(t,si)/turmIv(t)*(t.typ=='feuer'?3:1)}));return d}
 
@@ -280,7 +283,7 @@ function schritt(dt,now){
   while(cd<=0){if(!turmFeuer(t,si,sl,def)){cd=Math.max(cd,0)+.25;break}cd+=turmIv(t)}RT.turmCd[id]=cd}));
  // Held
  if(!heldWeg())heldSchritt(dt);else RT.heldCd=0;
- questSchritt(now);
+ questSchritt(now);siedSchritt(dt,now);
  // Reparatur
  const rep=C('reparatur')/100/60*(1+.3*fl('maurer'));L.abschnitte.forEach((a,i)=>{const m=secMax(i);a.hp=Math.min(m,a.hp+m*rep*dt);if(a.bresche&&a.hp>=m*.1)a.bresche=false});
  const bm=burgMax();if(!RT.burgAngriff)L.burg=Math.min(bm,L.burg+bm*C('burgErholung')/100/60*dt);RT.burgAngriff=false;
@@ -292,7 +295,7 @@ function schritt(dt,now){
  // Forschung
  const fa=L.forschung.aktiv;if(fa&&now>=fa.ende){L.forschung.lv[fa.key]=(L.forschung.lv[fa.key]||0)+1;L.forschung.aktiv=null;const f=FORSCHUNG.find(x=>x.key==fa.key);meldung(`Forschung fertig: ${f.name} ${L.forschung.lv[fa.key]}`);RT.dirty=true}
 }
-function mauerTreffer(si,dmg){const a=S.lauf.abschnitte[si];if(!a.bresche){a.hp-=dmg;if(a.hp<=0){S.lauf.burg+=a.hp;a.hp=0;a.bresche=true;RT.burgAngriff=true;RT.burgZeit=RT.simZeit;if(RT.live)toast(`Bresche: ${SEK[si].name}!`,1)}}else{S.lauf.burg-=dmg;RT.burgAngriff=true;RT.burgZeit=RT.simZeit}}
+function mauerTreffer(si,dmg){const a=S.lauf.abschnitte[si];sied().angriff[si]+=dmg;if(!a.bresche){a.hp-=dmg;if(a.hp<=0){S.lauf.burg+=a.hp;a.hp=0;a.bresche=true;RT.burgAngriff=true;RT.burgZeit=RT.simZeit;if(RT.live)toast(`Bresche: ${SEK[si].name}!`,1)}}else{S.lauf.burg-=dmg;RT.burgAngriff=true;RT.burgZeit=RT.simZeit}}
 
 function turmFeuer(t,si,sl,def){
  const sx=SEK[si].slots[sl],sy=SEK[si].dy-20,d=turmDmg(t,si),q={t,si};

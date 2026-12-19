@@ -20,6 +20,7 @@ const ICO={
  mauer:'<svg viewBox="-11 -11 22 22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M-9 8V-7H-5V-3H-2V-7H2V-3H5V-7H9V8Z"/><path d="M-9 2H9"/></svg>',
  held:'<svg viewBox="-11 -11 22 22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M-7.2-9.5A10 10 0 0 1-7.2 9.5"/><path d="M-1-9.5V9.5M-9 0H9M6-3L9 0 6 3"/></svg>',
  forsch:'<svg viewBox="-11 -11 22 22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M-9-6L0-3 9-6V6L0 9-9 6Z"/><path d="M0-3V9"/></svg>',
+ siedlung:'<svg viewBox="-11 -11 22 22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M-9 9V-1L-3-7 3-1V9Z"/><path d="M3 2L7-2 10 1V9H3"/><path d="M-5 9V4H-1V9"/></svg>',
  lager:'<svg viewBox="-11 -11 22 22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M-9-2V8H9V-2Z"/><path d="M-9-2L-6-8H6L9-2"/><path d="M-2-2V2H2V-2"/></svg>',
  mehr:'<svg viewBox="-11 -11 22 22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M-8-6H8M-8 0H8M-8 6H8"/></svg>',
 };
@@ -53,11 +54,11 @@ function burgAnzeige(){const L=S.lauf,bm=burgMax(),now=Date.now();RT.bv=RT.bv||[
  el.innerHTML=`${ICO.burg}<span class="bl">Burg</span><div class="bb"><i style="width:${Math.max(0,L.burg/bm*100)}%"></i><em>${txt}</em></div><span class="sw ${sp<.3?'rot':''}">${bresche?'Bresche: '+SEK[L.abschnitte.findIndex(a=>a.bresche)].kurz:'Schwächste: '+SEK[sw].kurz+' '+Math.round(sp*100)+' %'}</span>`}
 
 // ---------- Blatt ----------
-function tabOeffnen(t,sek){if(UI.tab===t&&sek===undefined){blattZu();return}UI.tab=t;UI.turm=null;UI.bau=null;UI.verw=false;UI.zw=false;UI.log=false;UI.platz=null;UI.item=null;UI.inv=false;UI.abriss=null;if(sek!==undefined)UI.sek=sek;
+function tabOeffnen(t,sek){if(UI.tab===t&&sek===undefined){blattZu();return}UI.tab=t;UI.turm=null;UI.bau=null;UI.verw=false;UI.zw=false;UI.log=false;UI.platz=null;UI.item=null;UI.inv=false;UI.anwerben=false;UI.abriss=null;if(sek!==undefined)UI.sek=sek;
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('an',b.dataset.t===t));$('blatt').classList.add('offen');$('inhalt').scrollTop=0;blattRender(true);setTimeout(kameraZiel,30);setTimeout(kameraZiel,320)}
 function blattZu(){UI.tab=null;$('blatt').classList.remove('offen');document.querySelectorAll('#nav button').forEach(b=>b.classList.remove('an'));setTimeout(kameraZiel,10)}
 function blattRender(force){if(!UI.tab)return;if(!force&&(UI.verw||UI.tab=='mehr'))return;const el=$('inhalt'),st=el.scrollTop;
- el.innerHTML=({mauer:mauerHtml,held:heldHtml,forschung:forschHtml,lager:lagerHtml,mehr:mehrHtml})[UI.tab]();el.scrollTop=st;
+ el.innerHTML=({mauer:mauerHtml,held:heldHtml,forschung:forschHtml,lager:lagerHtml,siedlung:siedlungHtml,mehr:mehrHtml})[UI.tab]();el.scrollTop=st;
  const hb=$('heldbild');if(hb)miniBild(hb,()=>heroFig(0,heldFarben()),.62);
  el.querySelectorAll('canvas[data-turm]').forEach(c=>{const typ=c.dataset.turm;miniBild(c,()=>TURM_ZEICHNUNG[typ](0,RT.t),typ=='banner'?.85:1.05)})}
 
@@ -101,7 +102,7 @@ function heldHtml(){const H=S.lauf.held,Q=S.lauf.quests;let h=`<div class="tabs"
  h+=`<div class="zeile"><span>Erfahrung</span><span class="sub">${fmt(H.ep)} / ${fmt(heldEPBedarf(H.lvl))}</span></div>${balken(H.ep/heldEPBedarf(H.lvl))}`;
  h+=`<div class="werte"><div><small>Schaden</small><b>${nf(heldDmg())}</b></div><div><small>Schüsse/s</small><b>${(1/heldIv()).toLocaleString('de-DE',{maximumFractionDigits:2})}</b></div><div><small>Krit</small><b>${pz(heldKrit())}</b></div><div><small>Krit-Schaden</small><b>${Math.round(heldKritMul()*100)} %</b></div></div><div class="zeile"><span>Reichweite</span><b>${Math.round(heldRw())} / ${Math.round(heldRwMax())}</b></div>`;
  h+=`<h3>Attribute ${H.punkte?`<span class="rot">· ${H.punkte} Punkte frei</span>`:''}</h3>`;
- const AWx=AW();for(const[k,n,t]of[['kraft','Kraft','+3 % Schaden'],['geschick','Geschick','+2 % Schusstempo'],['auge','Adlerblick','+0,5 % Krit']])h+=`<div class="eintrag"><div><b>${n} ${H.attr[k]+AWx[k]}</b>${AWx[k]?` <span class="sub">(${H.attr[k]} + ${AWx[k]} Ausrüstung)</span>`:''}<small>${t} je Punkt</small></div>${H.punkte?`<button data-a="attr" data-k="${k}">+</button>`:''}</div>`;
+ const AWx=AW();for(const[k,n,t]of[['kraft','Kraft',`+${nf(C('heldKraft'))} % Schaden`],['geschick','Geschick',`+${nf(C('heldGeschick'))} % Schusstempo`],['auge','Adlerblick',`+${nf(C('heldAuge'))} % Krit`]])h+=`<div class="eintrag"><div><b>${n} ${H.attr[k]+AWx[k]}</b>${AWx[k]?` <span class="sub">(${H.attr[k]} + ${AWx[k]} Ausrüstung)</span>`:''}<small>${t} je Punkt</small></div>${H.punkte?`<button data-a="attr" data-k="${k}">+</button>`:''}</div>`;
  h+=`<label class="schalter"><input type="checkbox" data-a="heldzw" ${H.zw?'checked':''}> Folgt der Zielwahl</label>`;
  h+=`<label class="schalter"><input type="checkbox" data-a="autoattr" ${H.auto?'checked':''}> Punkte automatisch verteilen</label>`;
  h+=`<h3>Fertigkeiten</h3><p class="sub">Steigen durch Benutzen. Aktive Fertigkeiten wirkt der Held selbst.</p>`;
@@ -139,7 +140,7 @@ function itemHtml(){const L=S.lauf,f=findeTeil(UI.item);if(!f){UI.item=null;retu
   if(alt){h+=`<p class="sub">Zum Vergleich angelegt (${PLATZ_NAME[ziel]||TYP[t.typ].n}):</p>`+teilHtml(alt,false)}
   h+=ziel?`<button class="gross" data-a="anlegen" data-k="${t.id}" data-p="${ziel}">Anlegen${alt?' (tauschen)':''}</button>`:`<p class="sub rot">Kein freier Platz für diesen Typ.</p>`}
  else h+=`<button class="klein" data-a="ablegen" data-p="${f.wo}">Ablegen</button>`;
- if(t.plus<10){const c=verbKosten(t);h+=`<button class="gross ${leisten(c)?'':'zu'}" data-a="verb" data-k="${t.id}">Verbessern auf +${t.plus+1}<small>+10 % auf alle Werte · ${kostenHtml(c)}</small></button>`}else h+='<p class="sub">Höchste Verbesserung erreicht.</p>';
+ h+='<p class="sub">Aufwerten übernimmt bald der Schmied in der Siedlung.</p>';
  if(!an){h+=`<button class="klein" data-a="zer" data-k="${t.id}">${UI.aktion=='zer'+t.id?'Wirklich zerlegen? Nochmal tippen':`Zerlegen (+${zerlegWert(t)} Splitter)`}</button>`;
   h+=`<button class="klein" data-a="verk" data-k="${t.id}">${UI.aktion=='verk'+t.id?'Wirklich verkaufen? Nochmal tippen':`Verkaufen (+${fmt(verkaufWert(t))} Gold)`}</button>`}
  return h}
@@ -164,7 +165,7 @@ function forschHtml(){const L=S.lauf,a=L.forschung.aktiv;let h='<h2>Forschung</h
   h+=`<div class="eintrag ${voll?'grau':''}"><div><b>${f.name} <span class="sub">${l}/${f.max}</span></b><small>${f.text}</small>${voll?'<small>Fertig erforscht</small>':`<small>${kostenHtml(c)} · ${fz(forschDauer(f))}</small>`}</div>${voll?'':`<button class="${!a&&leisten(c)?'':'zu'}" data-a="forschen" data-k="${f.key}">${a&&a.key==f.key?'läuft':'Start'}</button>`}</div>`}}
  return h}
 
-function lagerHtml(){const L=S.lauf,st=S.ewig.stats;let h='<h2>Lager</h2><div class="werte res">'+['gold','holz','stein','eisen','wissen'].map(k=>`<div>${ICO[k]}<small>${RESN[k]}</small><b>${fmt(L.res[k])}</b></div>`).join('')+'</div>'+`<div class="zeile"><span>Splitter</span><b>${fmt(L.res.splitter)}</b></div><div class="zeile"><span>Schmiedesteine</span><b>${fmt(L.res.steine)}</b></div>`;
+function lagerHtml(){const L=S.lauf,st=S.ewig.stats;let h='<h2>Lager</h2><div class="werte res">'+['gold','holz','stein','eisen','wissen'].map(k=>`<div>${ICO[k]}<small>${RESN[k]}</small><b>${fmt(L.res[k])}</b></div>`).join('')+'</div>'+`<div class="zeile"><span>Splitter</span><b>${fmt(L.res.splitter)}</b></div><div class="zeile"><span>Schmiedesteine</span><b>${fmt(L.res.steine)}</b></div>`+`<h3>Vorräte der Siedlung</h3>`+NAHRUNG.map(k=>`<div class="zeile"><span>${NAHRUNG_N[k]}</span><b>${fmt(sied().lager[k]||0)}</b></div>`).join('');
  h+=`<h3>Händler</h3><p class="sub">Kauft Baustoffe gegen Gold.</p>`;
  for(const k of['holz','stein','eisen']){const p=preis(k);h+=`<div class="eintrag"><div>${ICO[k]}<b>${RESN[k]}</b><small>${p.toLocaleString('de-DE',{maximumFractionDigits:1})} Gold pro Stück</small></div><button class="${L.res.gold>=Math.ceil(p*10)?'':'zu'}" data-a="kauf" data-k="${k}" data-n="10">+10</button><button class="${L.res.gold>=Math.ceil(p*100)?'':'zu'}" data-a="kauf" data-k="${k}" data-n="100">+100</button></div>`}
  h+=`<h3>Statistik</h3>`;const z=(a,b)=>`<div class="zeile"><span>${a}</span><b>${b}</b></div>`;
@@ -196,7 +197,7 @@ function klick(e){const b=e.target.closest('[data-a]');if(!b)return;const a=b.da
  case'zwhoch':case'zwrunter':{const L=S.lauf.ziel.liste,j=a=='zwhoch'?i-1:i+1;if(j>=0&&j<L.length){[L[i],L[j]]=[L[j],L[i]]}}break;
  case'turmzw':{const t=S.lauf.tuerme[UI.turm[0]][UI.turm[1]];if(t)t.zw=b.checked}break;
  case'heldzw':S.lauf.held.zw=b.checked;break;
- case'htab':UI.htab=b.dataset.k;UI.platz=null;UI.item=null;UI.inv=false;$('inhalt').scrollTop=0;break;
+ case'htab':UI.htab=b.dataset.k;UI.platz=null;UI.item=null;UI.inv=false;UI.anwerben=false;$('inhalt').scrollTop=0;break;
  case'platz':UI.platz=b.dataset.k;$('inhalt').scrollTop=0;break;
  case'platzzu':UI.platz=null;break;
  case'inv':UI.inv=true;$('inhalt').scrollTop=0;break;
@@ -213,6 +214,11 @@ function klick(e){const b=e.target.closest('[data-a]');if(!b)return;const a=b.da
  case'qstart':if(akt_questStart(+b.dataset.k))toast('Der Waldläufer bricht auf');else toast('Es läuft schon eine Quest');break;
  case'qabbr':if(UI.qabbr){akt_questAbbruch();UI.qabbr=0}else UI.qabbr=1;break;
  case'kat':S.katOffen=S.katOffen||{};S.katOffen[b.dataset.k]=!S.katOffen[b.dataset.k];break;
+ case'stab':UI.stab=b.dataset.k;UI.anwerben=false;break;
+ case'anwerben':UI.anwerben=true;$('inhalt').scrollTop=0;break;
+ case'anwerbenzu':UI.anwerben=false;break;
+ case'werben':if(akt_anwerben(b.dataset.k)){UI.anwerben=false;toast('Willkommen in der Bastion!')}else toast('Nicht genug Gold oder kein Platz');break;
+ case'entlassen':if(UI.aktion=='ent'+b.dataset.k){akt_entlassen(+b.dataset.k);UI.aktion=null}else UI.aktion='ent'+b.dataset.k;break;
  case'log':UI.log=true;$('inhalt').scrollTop=0;break;
  case'logzu':UI.log=false;break;
  case'abriss':if(UI.abriss){akt_abreissen(...UI.turm);UI.turm=null;UI.abriss=null}else UI.abriss=1;break;

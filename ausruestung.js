@@ -70,7 +70,7 @@ function AW(){if(RT.aw)return RT.aw;const w={kraft:0,geschick:0,auge:0,dmg:0,tem
  if(n('wald')>=2)w.rw+=10;if(n('wald')>=4)w.tempo+=15;if(n('wald')>=6){w.rw+=20;w.multiPlus=2}
  if(n('waech')>=2)w.dmg+=10;if(n('waech')>=4)w.turm+=15;if(n('waech')>=6)w.turm+=25;
  if(n('feuer')>=2)w.brand+=20;if(n('feuer')>=4)w.brandCd=.6;if(n('feuer')>=6)w.feuerSym=true;
- for(const k of['kraft','geschick','auge'])w[k]=Math.round(w[k]);RT.aw=w;return w}
+ for(const k of['kraft','geschick','auge'])w[k]=Math.round(w[k]*C('ausrAttr')/100);RT.aw=w;return w}
 function wertText(k,v){const w=WERT[k];return w[1]=='%'?`+${(v).toLocaleString('de-DE',{maximumFractionDigits:1})} % ${w[0]}`:`+${Math.round(v)} ${w[0]}`}
 
 // ---------- Schmied ----------

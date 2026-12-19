@@ -37,6 +37,7 @@ button.mini{font:inherit;font-size:13px;font-weight:700;background:#7c2417;color
 #schilder{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:5px;z-index:3;max-width:56%}
 .schild{display:flex;align-items:center;gap:6px;font:inherit;text-align:left;background:rgba(205,182,132,.93);border:1.2px solid #2b190b;padding:4px 7px;color:#2b190b;box-shadow:0 2px 6px rgba(0,0,0,.5)}.schild svg{width:18px;height:18px;flex:none}.schild span{flex:1;min-width:0}.schild b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.schild small{display:block;font-size:11px;color:#5d3f1f}.schild .bal{margin-top:2px}
 button.kat{display:flex;justify-content:space-between;align-items:baseline;width:100%;font:inherit;font-weight:700;font-size:16px;background:rgba(124,36,23,.1);border:1px solid rgba(43,25,11,.5);color:#2b190b;padding:8px 10px;margin:8px 0 2px;text-align:left}button.kat small{font-size:12px;color:#5d3f1f;font-weight:600}
+button.mini.grau2{background:rgba(90,58,24,.16);color:#2b190b}
 .bal.voll{width:100%;align-self:stretch;margin:3px 4px 0}
 #feld{position:relative;flex:1;overflow:hidden;margin:-8px 0}
 #cv{position:absolute;left:0;top:0}
@@ -102,11 +103,11 @@ textarea{width:100%;height:120px;font-family:monospace;font-size:11px;background
   <div id="blatt-wrap"><div id="blatt" class="perg"><div class="griff"></div><button id="zu">✕</button><div id="inhalt"></div></div></div>
  </div>
  <div id="nav"><div id="nav-in" class="perg">
-  <button data-t="mauer"><svg></svg>Mauer</button><button data-t="held"><svg></svg>Held</button><button data-t="forschung"><svg></svg>Forschung</button><button data-t="lager"><svg></svg>Lager</button><button data-t="mehr"><svg></svg>Mehr</button>
+  <button data-t="mauer"><svg></svg>Mauer</button><button data-t="held"><svg></svg>Held</button><button data-t="siedlung"><svg></svg>Siedlung</button><button data-t="forschung"><svg></svg>Forschung</button><button data-t="mehr"><svg></svg>Mehr</button>
  </div></div>
 </div>
 <div id="modal"></div>
 <div id="rechnen">Die Zeit deiner Abwesenheit wird nachgerechnet …<div class="bal"><i></i></div></div>
-<script src="grafik.js"></script><script src="spiel.js"></script><script src="ausruestung.js"></script><script src="render.js"></script><script src="ui.js"></script><script src="haupt.js"></script>
-<script>document.querySelectorAll('#nav button').forEach(b=>{b.querySelector('svg').outerHTML=ICO[{mauer:'mauer',held:'held',forschung:'forsch',lager:'lager',mehr:'mehr'}[b.dataset.t]]})</script>
+<script src="grafik.js"></script><script src="spiel.js"></script><script src="ausruestung.js"></script><script src="siedlung.js"></script><script src="render.js"></script><script src="ui.js"></script><script src="haupt.js"></script>
+<script>document.querySelectorAll('#nav button').forEach(b=>{b.querySelector('svg').outerHTML=ICO[{mauer:'mauer',held:'held',forschung:'forsch',siedlung:'siedlung',mehr:'mehr'}[b.dataset.t]]})</script>
 </body></html>
