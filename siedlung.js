@@ -3,7 +3,7 @@
 
 Object.assign(STANDARD,{
  bewAb:5,            // erster Bewohnerplatz ab Höchststufe
- bewAlle:10,         // danach alle … Stufen ein Platz
+ bewAlle:5,          // danach alle … Stufen ein Platz
  bewKosten:500,      // Gold für den 2. Bewohner
  bewKostenFaktor:2.8,// jeder weitere teurer
  arbeitsTempo:1,     // Faktor für alle Bewohner

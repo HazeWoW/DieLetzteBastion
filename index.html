@@ -40,6 +40,11 @@ button.mini{font:inherit;font-size:13px;font-weight:700;background:#7c2417;color
 button.kat{display:flex;justify-content:space-between;align-items:baseline;width:100%;font:inherit;font-weight:700;font-size:16px;background:rgba(124,36,23,.1);border:1px solid rgba(43,25,11,.5);color:#2b190b;padding:8px 10px;margin:8px 0 2px;text-align:left}button.kat small{font-size:12px;color:#5d3f1f;font-weight:600}
 button.mini.grau2{background:rgba(90,58,24,.16);color:#2b190b}
 .vgl{font-size:13px;font-weight:700;margin:8px 0 -4px}
+#faehig{position:absolute;right:8px;top:8px;display:flex;gap:6px;z-index:3}
+.fk{position:relative;width:44px;height:44px;border-radius:50%;border:2px solid #2b190b;background:#cdb684;padding:0;box-shadow:0 2px 6px rgba(0,0,0,.5);overflow:hidden}
+.fk svg{position:absolute;inset:8px;width:24px;height:24px}.fk .uhr{position:absolute;inset:0;border-radius:50%}.fk b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;color:#f3e3b8;text-shadow:0 1px 2px #000}
+.fk.bereit{border-color:#a8401c;animation:glimm 1s ease-out}.fk.aus{opacity:.45;filter:grayscale(1)}
+@keyframes glimm{0%{box-shadow:0 0 0 0 rgba(255,170,60,.9)}100%{box-shadow:0 0 0 14px rgba(255,170,60,0)}}
 .bal.voll{width:100%;align-self:stretch;margin:3px 4px 0}
 #feld{position:relative;flex:1;overflow:hidden;margin:-8px 0}
 #cv{position:absolute;left:0;top:0}
@@ -101,7 +106,7 @@ textarea{width:100%;height:120px;font-family:monospace;font-size:11px;background
   <div id="k-burg"></div>
   <div id="k-res"></div>
  </div></div>
- <div id="feld"><canvas id="cv"></canvas><div id="bossbar"></div><div id="schilder"></div><div id="toasts"></div>
+ <div id="feld"><canvas id="cv"></canvas><div id="bossbar"></div><div id="schilder"></div><div id="faehig"></div><div id="toasts"></div>
   <div id="blatt-wrap"><div id="blatt" class="perg"><div class="griff"></div><button id="zu">✕</button><div id="inhalt"></div></div></div>
  </div>
  <div id="nav"><div id="nav-in" class="perg">

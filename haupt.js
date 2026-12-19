@@ -10,7 +10,8 @@ function start(){
  if(window.ResizeObserver)new ResizeObserver(()=>{if($('feld').clientHeight!==V.ch||$('feld').clientWidth!==V.cw){groesse();kameraZiel()}}).observe($('feld'));
  setInterval(()=>{appHoehe();if($('feld').clientHeight!==V.ch||$('feld').clientWidth!==V.cw){groesse();kameraZiel()}},1000);
  document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>tabOeffnen(b.dataset.t));
- $('zu').onclick=blattZu;$('schilder').addEventListener('click',e=>{const b=e.target.closest('.schild');if(b){if(b.dataset.t=='held')UI.htab='quests';tabOeffnen(b.dataset.t)}});$('inhalt').addEventListener('click',klick);$('inhalt').addEventListener('change',e=>{if(e.target.dataset.cfg)cfgAenderung(e);else klick(e)});
+ $('zu').onclick=blattZu;$('faehig').addEventListener('click',()=>{UI.htab='werte';tabOeffnen('held')});
+ $('schilder').addEventListener('click',e=>{const b=e.target.closest('.schild');if(b){if(b.dataset.t=='held')UI.htab='quests';tabOeffnen(b.dataset.t)}});$('inhalt').addEventListener('click',klick);$('inhalt').addEventListener('change',e=>{if(e.target.dataset.cfg)cfgAenderung(e);else klick(e)});
  $('k-vor').onclick=()=>{S.lauf.auto=!S.lauf.auto;toast(S.lauf.auto?'Vorrücken: Nach jeder Stufe geht es weiter':'Halten: Die Stufe wird wiederholt');speichern();kopfAktualisieren()};
  $('k-zur').onclick=()=>{if(S.lauf.stufe>1){S.lauf.auto=false;RT.gegner=RT.gegner.filter(e=>e.typ!='boss');RT.boss=null;neueStufe(S.lauf.stufe-1);toast('Eine Stufe zurück, Vorrücken angehalten');speichern();kopfAktualisieren()}};
  V.cv.addEventListener('click',tippFeld);
@@ -30,6 +31,7 @@ function schleife(ts){requestAnimationFrame(schleife);if(rechnet)return;
  for(const f of RT.fx)f.t-=dt;RT.fx=RT.fx.filter(f=>f.t>0);for(const d of RT.tote)d.t-=dt;RT.tote=RT.tote.filter(d=>d.t>0);
  if(RT.nacht!==NIGHT){NIGHT=RT.nacht;RT.dirty=true;toast(NIGHT?'Die Nacht bricht an – es wird ruhiger':'Der Tag beginnt – die Belagerung zieht an',1)}
  if(ts-letzteFrame>=1000/C('bildrate')-4){letzteFrame=ts;zeichnen(RT.t)}
+ if(ts-(RT.fkZeit||0)>100){RT.fkZeit=ts;faehigAnzeige()}
  if(ts-letzteKopf>250){letzteKopf=ts;kopfAktualisieren();if(ts-UI.letzt>700){UI.letzt=ts;blattRender(false)}}
  if(ts-letztesSpeichern>5000){letztesSpeichern=ts;speichern()}}
 function tippFeld(ev){const r=V.cv.getBoundingClientRect(),x=(ev.clientX-r.left)/V.s,y=(ev.clientY-r.top)/V.s+V.cam;
@@ -42,3 +44,13 @@ function tippFeld(ev){const r=V.cv.getBoundingClientRect(),x=(ev.clientX-r.left)
   let sl=-1;SEK[si].slots.forEach((sx,j)=>{if(Math.abs(sx-x)<11&&y<SEK[si].dy+4&&y>SEK[si].dy-50)sl=j});
   tabOeffnen('mauer',si);if(sl>=0){const t=S.lauf.tuerme[si][sl];if(t)UI.turm=[si,sl];else if(sl<slotsFrei(si))UI.bau=[si,sl];blattRender(true)}}}
 window.addEventListener('load',start);
+
+const FK_ICO={multi:'<svg viewBox="-12 -12 24 24" fill="none" stroke="#2b190b" stroke-width="1.8"><path d="M-9 6L7-8M-9 0L4-11M-6 9L9-4"/><path d="M7-8L3-8M7-8L7-4M4-11L0-11M4-11L4-7M9-4L5-4M9-4L9 0"/></svg>',
+ brand:'<svg viewBox="-12 -12 24 24"><path d="M0 10C-6 10-8 5-6 1-5-2-2-3-2-7 1-5 1-2 2 0 3-2 3-4 3-5 7-1 7 3 6 6 5 9 3 10 0 10Z" fill="#e2661a" stroke="#2b190b" stroke-width="1.5"/><path d="M0 8C-2 8-3 6-2 4L0 1 2 4C3 6 2 8 0 8Z" fill="#ffd56a"/></svg>',
+ kopf:'<svg viewBox="-12 -12 24 24" fill="none" stroke="#2b190b" stroke-width="1.8"><circle r="8"/><circle r="3.5"/><path d="M0-11V-6M0 6V11M-11 0H-6M6 0H11"/></svg>'};
+function faehigAnzeige(){const el=$('faehig'),H=S.lauf.held,weg=heldWeg();const ks=['multi','brand','kopf'].filter(k=>H.lvl>=SKILLS[k].ab);
+ if(el.dataset.k!==ks.join()){el.dataset.k=ks.join();el.innerHTML=ks.map(k=>`<button class="fk" data-k="${k}" title="${SKILLS[k].name}">${FK_ICO[k]}<span class="uhr"></span><b></b></button>`).join('')}
+ el.style.top=(RT.boss&&!RT.boss.tot?54:8)+'px';
+ for(const b of el.children){const k=b.dataset.k,voll=SKILLS[k].cd*(k=='brand'?AW().brandCd:1),rest=Math.max(0,RT.skillCd[k]||0),p=Math.min(1,rest/voll);
+  b.classList.toggle('aus',weg);b.querySelector('.uhr').style.background=rest>0?`conic-gradient(rgba(20,10,4,.72) ${p*360}deg, transparent 0)`:'none';
+  b.querySelector('b').textContent=rest>0?Math.ceil(rest):'';const bereit=rest<=0&&!weg;if(bereit&&!b._bereit){b.classList.remove('bereit');void b.offsetWidth;b.classList.add('bereit')}b._bereit=bereit}}
