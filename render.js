@@ -72,7 +72,7 @@ function gegnerZeichnen(e,alpha=1){const d=GEGNER[e.typ];let k=tiefenK(e.y);if(e
  g.save();g.globalAlpha=alpha;g.translate(e.x+lx,e.y+bob);g.scale(e.fl?-k:k,k);
  switch(e.typ){case'ork':orc(e.v);break;case'warg':warg();break;case'schwarzork':dark(0);break;case'troll':troll();break;case'ramme':ram();break;case'katapult':kata(Math.max(0,1-e.cd)*0+(e.cd>5.5?1:0));break;case'champion':dark(1);break;case'boss':BOSSE[e.bnr].draw();break}
  g.restore();
- if(e.brand>0&&alpha==1){at(e.x,e.y-d.hh*k*.45,k*.9,()=>flame(.9,RT.t*1.3+e.ph));gl0(e.x,e.y-d.hh*k*.45,30*k,.5)}}
+ if(e.brand>0&&alpha==1){const st=e.brandSt||1,fs=.9*(1+.22*(st-1));at(e.x,e.y-d.hh*k*.45,k*.9,()=>flame(fs,RT.t*1.3+e.ph));if(st>2)at(e.x-6*k,e.y-d.hh*k*.3,k*.7,()=>flame(fs*.7,RT.t*1.7+e.ph));if(st>3)at(e.x+6*k,e.y-d.hh*k*.6,k*.7,()=>flame(fs*.7,RT.t*1.5+e.ph+2));gl0(e.x,e.y-d.hh*k*.45,30*k*(1+.15*(st-1)),.5)}}
 function hoehe(e){let k=tiefenK(e.y);if(e.typ=='boss')k*=BOSSE[e.bnr].k;if(e.typ=='champion')k*=1.2;return(e.typ=='boss'?BOSSE[e.bnr].hh:GEGNER[e.typ].hh)*k}
 
 // ---------- Bild ----------
@@ -94,7 +94,7 @@ function zeichnen(t){
  // Verteidiger
  const rec={};for(const f of RT.fx)if(f.art=='rec')rec[f.si+'_'+f.sl]=f.t/.3;
  S.lauf.tuerme.forEach((r,si)=>{const n=slotsFrei(si);r.forEach((tu,sl)=>{const x=SEK[si].slots[sl],y=SEK[si].dy;if(tu){at(x,y,.92,()=>TURM_ZEICHNUNG[tu.typ](rec[si+'_'+sl]||0,t+si+sl))}else if(sl<n){g.globalAlpha=.55;E(x,y-1,7,2.4,'rgba(255,230,170,.25)',.6);g.globalAlpha=1}})});
- if(!heldWeg())at(HELD_X,HELD_Y,1,()=>heroFig(RT.heldRec>0?1:0,heldFarben()));else{L(HELD_X,HELD_Y,HELD_X,HELD_Y-34,INK,2);P([[HELD_X,HELD_Y-34],[HELD_X+16,HELD_Y-30],[HELD_X,HELD_Y-25]],'#3d4a2d',1)}
+ if(heldWeg()){L(HELD_X,HELD_Y,HELD_X,HELD_Y-34,INK,2);P([[HELD_X,HELD_Y-34],[HELD_X+16,HELD_Y-30],[HELD_X,HELD_Y-25]],'#3d4a2d',1)}
  // Fackeln
  FACKELN.forEach(([x,y],i)=>{at(x,y+1,1,()=>flame(.65,t*1.1+i*1.7))});at(195,742,1.25,()=>flame(1.3,t+3));
  for(const f of RT.fx){if(f.art=='oel'){const a=f.t/.5;g.fillStyle=`rgba(240,138,42,${.55*a})`;for(let i=0;i<6;i++){g.beginPath();g.arc(f.x+(i-2.5)*9,f.y-4-Math.sin(i)*3,6*(1.5-a)+2,0,7);g.fill()}gl0(f.x,f.y,60,.5*a)}}
@@ -112,6 +112,7 @@ function zeichnen(t){
  c.setTransform(k,0,0,k,0,-V.cam*k);glowSink=null;
  if(RT.fokus&&!RT.fokus.tot){const e=RT.fokus,h=hoehe(e),w=Math.max(18,(e.typ=='boss'?60*BOSSE[e.bnr].k:GEGNER[e.typ].breit)*tiefenK(e.y)*.6),p=1+Math.sin(t*6)*.08;g.strokeStyle='#e0301a';g.lineWidth=2.2;g.beginPath();g.ellipse(e.x,e.y,w*p,w*.32*p,0,0,7);g.stroke();const y=e.y-h-(e.typ=='boss'?4:20);P([[e.x,y+9],[e.x-6,y],[e.x+6,y]],'#e0301a',1.2)}else RT.fokus=null;
  for(const e of RT.gegner){if(e.tot||e.typ=='boss')continue;const h=hoehe(e),w=e.typ=='champion'?40:Math.max(14,GEGNER[e.typ].breit*tiefenK(e.y)*.8);hpBar(e.x,e.y-h-6,w,e.hp/e.max,e.typ=='champion'?'#d08a1e':'#a52a17');if(e.typ=='champion')T('Champion',e.x,e.y-h-10,12,NIGHT?'#f0d9a0':'#2a1508','center')}
+ if(!heldWeg()){g.save();at(HELD_X,HELD_Y,1,()=>heroFig(RT.heldRec>0?1:0,heldFarben()));g.restore()}
  S.lauf.abschnitte.forEach((a,i)=>{const s=SEK[i],x=Math.max(6,s.x+8),w=Math.min(384,s.x+s.w-8)-x,p=a.hp/secMax(i),y=680;g.fillStyle='rgba(16,9,4,.92)';g.fillRect(x-1.5,y-1.5,w+3,10);g.fillStyle='#463420';g.fillRect(x,y,w,7);g.fillStyle=p<.3?'#d0401a':'#b8953f';g.fillRect(x,y,w*p,7);if(a.bresche&&Math.sin(t*8)>-.3){const cx=x+w/2;P([[cx,y-22],[cx-10,y-5],[cx+10,y-5]],'#c0301a',1.4);T('!',cx,y-8,13,'#fff2d0','center')}});
 }
 function miniBild(cv,fn,s=1,dy=0){const x=cv.getContext('2d'),d=Math.min(window.devicePixelRatio||1,2);cv.width=cv.clientWidth*d||60*d;cv.height=cv.clientHeight*d||54*d;x.setTransform(d,0,0,d,0,0);x.lineJoin=x.lineCap='round';const og=g,ogs=glowSink,oj=JIT;g=x;glowSink=null;JIT=0;at(cv.width/d/2,cv.height/d-6+dy,s,fn);g=og;glowSink=ogs;JIT=oj}

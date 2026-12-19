@@ -116,12 +116,12 @@ function teilHtml(t,mitAktion,platz){const w=t.plus?` <b class="plus">+${t.plus}
  if(mitAktion)h+=`<button class="mini" data-a="item" data-k="${t.id}" ${platz?`data-p="${platz}"`:''}>Auswählen</button>`;return h+'</div>'}
 function ausrHtml(){const L=S.lauf,A=L.ausr;
  if(UI.tasche!=null)return tascheHtml(UI.tasche);if(UI.item)return itemHtml();if(UI.platz)return platzHtml();if(UI.inv)return invHtml();
- const w=AW();let h=`<div class="zeile"><span>Splitter <b>${fmt(L.res.splitter)}</b></span><span>Schmiedesteine <b>${fmt(L.res.steine)}</b></span></div>`;
+ const w=AW(),UPI=upgradeInfo();let h=`${UPI.n?`<p class="gruen"><b>▲ ${UPI.n} ${UPI.n==1?'Upgrade':'Upgrades'} im Inventar</b></p>`:''}<div class="zeile"><span>Splitter <b>${fmt(L.res.splitter)}</b></span><span>Schmiedesteine <b>${fmt(L.res.steine)}</b></span></div>`;
  const st=Object.keys(w.sets);if(st.length)h+=`<div class="aktiv">${st.map(s=>`<b>${SETS[s].n} ${w.sets[s]}/6</b><small> ${SETS[s].b.map((b,i)=>`<span class="${w.sets[s]>=(i+1)*2?'':'grau'}">${(i+1)*2}: ${b}</span>`).join(' · ')}</small>`).join('<br>')}</div>`;
  const grp=[['Rüstung',PLAETZE.slice(0,12)],['Waffen',PLAETZE.slice(12,17)],['Schmuck',PLAETZE.slice(17,25)]];
  for(const[n,ps]of grp){h+=`<h3>${n}</h3><div class="slots">`;for(const p of ps){const t=A[p[0]],frei=platzFrei(p),nm=PLATZ_NAME[p[0]]||TYP[p[1]].n;
   if(!frei)h+=`<div class="slot zu"><small>${nm}</small><span>${p[1]=='tasche'?'ab 1.2':'ab Stufe '+p[2]}</span></div>`;
-  else h+=`<button class="slot" data-a="platz" data-k="${p[0]}" style="${t?'border-color:'+SEL_FARBE[t.sel]:''}"><small>${nm}</small><span style="color:${t?SEL_FARBE[t.sel]:'#8a7a60'}">${t?(t.set?'◆ ':'')+SEL[t.sel]+(t.plus?' +'+t.plus:''):'leer'}</span></button>`}
+  else h+=`<button class="slot" data-a="platz" data-k="${p[0]}" style="${t?'border-color:'+SEL_FARBE[t.sel]:''}"><small>${UPI.plaetze[p[0]]?'<b class="gruen">▲ </b>':''}${nm}</small><span style="color:${t?SEL_FARBE[t.sel]:'#8a7a60'}">${t?(t.set?'◆ ':'')+SEL[t.sel]+(t.plus?' +'+t.plus:''):'leer'}</span></button>`}
   h+='</div>'}
  h+=`<h3>Taschen</h3><div class="slots">`+taschen().map((t,i)=>`<button class="slot" data-a="tasche" data-i="${i}"><small>${i<2?'Gürteltasche':'Beintasche'}</small><span>${t.trank?TRANK[t.trank].k+' ('+sied().traenke[t.trank]+')':'leer'}</span><small>${t.trank?REGEL[t.regel].replace('…',t.schwelle+' %'):''}</small></button>`).join('')+`</div>`;
  h+=`<button class="gross" data-a="inv">Inventar ${L.inv.length} / ${C('inventar')}<small>Alle gefundenen Teile ansehen</small></button>`;
@@ -131,10 +131,10 @@ function platzHtml(){const L=S.lauf,p=PLAETZE.find(x=>x[0]==UI.platz),t=L.ausr[p
  let h=`<button class="zurueck" data-a="platzzu">‹ Ausrüstung</button><h2>${nm}</h2>`;
  h+=t?teilHtml(t,true,p[0]):'<p class="sub">Nichts angelegt.</p>';
  const pass=L.inv.filter(x=>x.typ==p[1]).sort((a,b)=>b.sel-a.sel||b.ilvl-a.ilvl);h+=`<h3>Passende Teile im Inventar (${pass.length})</h3>`;
- for(const x of pass)h+=teilHtml(x,true,p[0]);if(!pass.length)h+='<p class="sub">Keine. Ausrüstung gibt es von Champions, Bossen und Quests.</p>';return h}
+ for(const x of pass){const v=vergleich(x,p[0]);h+=`<div class="vgl ${v>.005?'gruen':v<-.005?'rot':''}">${v>=0?'+':'−'}${Math.abs(v*100).toLocaleString('de-DE',{maximumFractionDigits:1})} % Kampfwert</div>`+teilHtml(x,true,p[0])}if(!pass.length)h+='<p class="sub">Keine. Ausrüstung gibt es von Champions, Bossen und Quests.</p>';return h}
 function invHtml(){const L=S.lauf;let h=`<button class="zurueck" data-a="invzu">‹ Ausrüstung</button><h2>Inventar ${L.inv.length} / ${C('inventar')}</h2>`;
  h+=`<div class="chips">${[0,1,2].map(v=>`<button data-a="allezer" data-i="${v}">Alle bis ${SEL[v]} zerlegen</button>`).join('')}</div>`;
- for(const x of L.inv.slice().sort((a,b)=>b.sel-a.sel||b.ilvl-a.ilvl))h+=teilHtml(x,true);if(!L.inv.length)h+='<p class="sub">Leer.</p>';return h}
+ for(const x of L.inv.slice().sort((a,b)=>b.sel-a.sel||b.ilvl-a.ilvl)){const v=vergleich(x);h+=`<div class="vgl ${v>.005?'gruen':v<-.005?'rot':''}">${v>=0?'+':'−'}${Math.abs(v*100).toLocaleString('de-DE',{maximumFractionDigits:1})} % Kampfwert (bester Platz)</div>`+teilHtml(x,true)}if(!L.inv.length)h+='<p class="sub">Leer.</p>';return h}
 function itemHtml(){const L=S.lauf,f=findeTeil(UI.item);if(!f){UI.item=null;return ausrHtml()}const t=f.t,an=f.wo!='inv';
  let h=`<button class="zurueck" data-a="itemzu">‹ Zurück</button>`+teilHtml(t,false);
  if(an)h+=`<p class="sub">Angelegt: ${PLATZ_NAME[f.wo]||TYP[t.typ].n}</p>`;

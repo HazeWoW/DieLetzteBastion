@@ -1,6 +1,6 @@
 // Die letzte Bastion – Spiellogik
 'use strict';
-const VERSION='1.2.2';
+const VERSION='1.2.3';
 
 // ================= HIER ANPASSEN (Standardwerte) =================
 // Alle Werte lassen sich im Spiel unter Mehr → Verwaltung ändern.
@@ -17,6 +17,8 @@ const STANDARD={
  heldStufe:3,heldKraft:1,heldGeschick:1,heldAuge:.2,heldSchuss:1.5, // % je Heldenstufe / Attributpunkt / Stufe Bogenschießen
  ausrAttr:50,          // % Wirkung der Attribute auf Ausrüstung
  maxKrit:50,maxSchuesse:3,
+ brandMax:5,           // höchste Brandstufe
+ brandStapel:100,      // % mehr Brandschaden je weiterer Stufe
  truhe:1,              // Faktor Stufentruhe
  turmEP:1,             // Faktor Turm-Erfahrung
  turmErfBonus:8,       // % Schaden je Erfahrungsstufe der Türme
@@ -42,6 +44,7 @@ const VERWALTUNG=[
  ['Held',[['heldReichweite','Reichweite Waldläufer','',10],['heldStufe','Schaden je Heldenstufe','%',.5],['heldKraft','Kraft je Punkt','% Schaden',.1],['heldGeschick','Geschick je Punkt','% Tempo',.1],['heldAuge','Adlerblick je Punkt','% Krit',.05],['heldSchuss','Bogenschießen je Stufe','% Schaden',.1],['ausrAttr','Attribute auf Ausrüstung','% Wirkung',5],['maxKrit','Höchste Krit-Chance','%',1],['maxSchuesse','Höchstens Schüsse','pro Sekunde',.5]]],
  ['Belohnung',[['truhe','Stufentruhe','Faktor',.05],['goldFaktor','Gold','Faktor',.05],['epFaktor','EP','Faktor',.05],['heldFremdEP','Held-EP aus Turm-Kills','%',1]]],
  ['Turm-Erfahrung',[['turmEP','Erfahrung der Türme','Faktor',.05],['turmErfBonus','Schaden je Erfahrungsstufe','%',.5]]],
+ ['Brand',[['brandMax','Höchste Brandstufe','',1],['brandStapel','Mehr Brandschaden je Stufe','%',10]]],
  ['Nacht',[['nachtVon','Ruhe ab','Uhr',1],['nachtBis','Ruhe bis','Uhr',1],['nachtGegner','Gegner in der Nacht','%',5]]],
  ['Mauer und Burg',[['reparatur','Selbstreparatur','% pro Minute',.1],['burgErholung','Burg-Erholung','% pro Minute',.5]]],
  ['Kosten',[['kostenFaktor','Kosten Ausbau/Türme','Faktor',.05],['preisHolz','Händler: Holz','Gold',1],['preisStein','Händler: Stein','Gold',1],['preisEisen','Händler: Eisen','Gold',1]]],
@@ -256,10 +259,12 @@ function meldung(t,e,gross){logEintrag(t,RT.simZeit);if(RT.live)toast(t,gross)}
 
 // ---------------- Schritt ----------------
 function nahsteZiele(x,y,rw,n=1,filter){const r=[];for(const e of RT.gegner){if(e.tot||(e.pend>0&&e.pend>=e.hp))continue;const dx=e.x-x,dy=e.y-y;if(rw&&dx*dx+dy*dy>rw*rw)continue;if(filter&&!filter(e))continue;r.push(e)}r.sort((a,b)=>b.y-a.y);return r.slice(0,n)}
-function zielWahl(x,y,rw,folgt){if(RT.fokus&&!RT.fokus.tot){const e=RT.fokus;if((e.x-x)**2+(e.y-y)**2<=rw*rw&&!(e.pend>0&&e.pend>=e.hp))return e}
- const k=nahsteZiele(x,y,rw,99);if(!k.length)return null;
+function zielWahl(x,y,rw,folgt,filter){if(RT.fokus&&!RT.fokus.tot){const e=RT.fokus;if((e.x-x)**2+(e.y-y)**2<=rw*rw&&!(e.pend>0&&e.pend>=e.hp))return e}
+ const k=nahsteZiele(x,y,rw,99,filter);if(!k.length)return null;
  if(folgt){const Z=S.lauf.ziel;for(const typ of Z.liste){if(!Z.an[typ])continue;const t=k.find(e=>e.typ==typ);if(t)return t}}
  return k[0]}
+function brandMul(e){return 1+Math.max(0,(e.brandSt||1)-1)*C('brandStapel')/100}
+function anzuenden(e,dps,dauer,q){if(e.tot)return;e.brandSt=e.brand>0?Math.min(Math.max(1,Math.round(C('brandMax'))),(e.brandSt||1)+1):1;if(dps>=e.brandDps||e.brand<=0){e.brandDps=dps;e.brandQ=q}else e.brandDps=Math.max(e.brandDps,dps);e.brand=Math.max(e.brand,dauer)}
 function inRadius(x,y,r){return RT.gegner.filter(e=>!e.tot&&(e.x-x)**2+((e.y-y)*1.4)**2<=r*r)}
 
 function schritt(dt,now){
@@ -273,7 +278,7 @@ function schritt(dt,now){
  if(RT.champPlan&&RT.champPlan.length&&L.timer>=RT.champPlan[0]){RT.champPlan.shift();if(!nacht&&L.stufe>=3){spawn('champion');if(RT.live)toast('Ein Champion erscheint!')}}
  // Bewegen & Angreifen
  for(const e of RT.gegner){if(e.tot)continue;
-  if(e.brand>0){e.brand-=dt;schaden(e,e.brandDps*dt,e.brandQ)}
+  if(e.brand>0){e.brand-=dt;schaden(e,e.brandDps*brandMul(e)*dt,e.brandQ);if(e.brand<=0)e.brandSt=0}
   if(e.tot)continue;
   if(e.hit>0)e.hit-=dt;
   if(!e.an){const dx=e.tx-e.x,dy=e.ty-e.y,d=Math.hypot(dx,dy),tiefe=(e.y-HOR)/(600-HOR),v=e.spd*(.55+.45*tiefe)*dt;
@@ -302,12 +307,12 @@ function mauerTreffer(si,dmg){const a=S.lauf.abschnitte[si];sied().angriff[si]+=
 
 function turmFeuer(t,si,sl,def){
  const sx=SEK[si].slots[sl],sy=SEK[si].dy-20,d=turmDmg(t,si),q={t,si};
- if(t.typ=='kessel'){const z=RT.gegner.filter(e=>!e.tot&&e.an&&e.si==si);if(!z.length)return false;const sym=AW().feuerSym;for(const e of z){schaden(e,d*(sym&&e.brand>0?1.3:1),q);if(sym&&!e.tot){e.brand=3;e.brandDps=Math.max(e.brandDps,d*.25*(1+AW().brand/100));e.brandQ=q}}if(RT.live)fx('oel',SEK[si].x+SEK[si].w/2,SEK[si].front,si);anim(si,sl);return true}
- const e=zielWahl(sx,sy,turmRw(t),t.zw);if(!e)return false;
+ if(t.typ=='kessel'){const z=RT.gegner.filter(e=>!e.tot&&e.an&&e.si==si);if(!z.length)return false;const sym=AW().feuerSym;for(const e of z){schaden(e,d*(sym&&e.brand>0?1.3:1),q);if(sym)anzuenden(e,d*.25*(1+AW().brand/100),3,q)}if(RT.live)fx('oel',SEK[si].x+SEK[si].w/2,SEK[si].front,si);anim(si,sl);return true}
+ const e=t.typ=='feuer'?(zielWahl(sx,sy,turmRw(t),t.zw,o=>!(o.brand>0))||zielWahl(sx,sy,turmRw(t),t.zw)):zielWahl(sx,sy,turmRw(t),t.zw);if(!e)return false;
  if(t.typ=='bogen'){const pd=d*(1-e.armor);e.pend=(e.pend||0)+pd;wirk(schuss('pfeil',sx,sy,e),()=>{e.pend-=pd;schaden(e,d,q)})}
  else if(t.typ=='balliste'){const n=Math.max(1,Math.round(tw('balliste','pierce')));wirk(schuss('bolzen',sx,sy,e),()=>{const reihe=RT.gegner.filter(o=>!o.tot&&Math.abs(o.x-e.x)<26&&o.y<=e.y+2).sort((a,b)=>b.y-a.y).slice(0,n);for(const o of reihe)schaden(o,d*(GEGNER[o.typ].gross?def.gross:1),q)})}
  else if(t.typ=='katapult'){wirk(schuss('stein',sx,sy,e),()=>{for(const o of inRadius(e.x,e.y,def.splash))schaden(o,d,q)})}
- else if(t.typ=='feuer'){wirk(schuss('feuer',sx,sy,e),()=>{const bd=tw('feuer','brand')*erfMul(t)*artMul('feuer')*bannerMul(si)*(1+AW().brand/100),sym=AW().feuerSym;for(const o of inRadius(e.x,e.y,def.splash)){schaden(o,d*(sym&&o.brand>0?1.3:1),q);if(o.tot)continue;if(bd>=o.brandDps||o.brand<=0){o.brandDps=bd;o.brandQ=q}o.brand=4}})}
+ else if(t.typ=='feuer'){wirk(schuss('feuer',sx,sy,e),()=>{const bd=tw('feuer','brand')*erfMul(t)*artMul('feuer')*bannerMul(si)*(1+AW().brand/100),sym=AW().feuerSym;for(const o of inRadius(e.x,e.y,def.splash)){schaden(o,d*(sym&&o.brand>0?1.3:1),q);anzuenden(o,bd,4,q)}})}
  anim(si,sl);return true}
 function wirk(d,fn){if(RT.live&&d>0)RT.wirk.push({t:d,fn});else fn()}
 function anim(si,sl){if(RT.live)RT.fx.push({art:'rec',si,sl,t:.3})}
@@ -319,7 +324,7 @@ function heldSchritt(dt){const H=S.lauf.held;RT.heldCd-=dt;const dmg=heldDmg(),q
  let n=0;while(RT.heldCd<=0&&n<5){n++;const ze=zielWahl(HELD_X,HELD_Y,heldRw(),H.zw);if(!ze){RT.heldCd=.2;break}treff(ze,1);skillXP('schuss',1);RT.heldRec=.25;RT.heldCd+=heldIv()}
  for(const k of['multi','brand','kopf']){const sk=SKILLS[k];if(H.lvl<sk.ab)continue;RT.skillCd[k]-=dt;if(RT.skillCd[k]>0)continue;const l=H.skills[k].l;
   if(k=='multi'){const z=nahsteZiele(HELD_X,HELD_Y,heldRw(),2+Math.floor(l/3)+AW().multiPlus);if(!z.length)continue;for(const e of z)treff(e,.6+.01*l);skillXP('multi',z.length)}
-  if(k=='brand'){const ziel=zielWahl(HELD_X,HELD_Y,heldRw(),H.zw);if(!ziel)continue;wirk(schuss('feuer',HELD_X+8,HELD_Y-55,ziel),()=>{const ts=inRadius(ziel.x,ziel.y,30);for(const e of ts){treff0(e,1.2+.08*l);if(e.tot)continue;e.brand=4;e.brandDps=Math.max(e.brandDps,dmg*.4*(1+.08*l)*(1+AW().brand/100));e.brandQ=q}skillXP('brand',ts.length)})}
+  if(k=='brand'){const ziel=zielWahl(HELD_X,HELD_Y,heldRw(),H.zw);if(!ziel)continue;wirk(schuss('feuer',HELD_X+8,HELD_Y-55,ziel),()=>{const ts=inRadius(ziel.x,ziel.y,30);for(const e of ts){treff0(e,1.2+.08*l);anzuenden(e,dmg*.4*(1+.08*l)*(1+AW().brand/100),4,q)}skillXP('brand',ts.length)})}
   if(k=='kopf'){const rw=heldRw();const z=RT.fokus&&!RT.fokus.tot&&(RT.fokus.x-HELD_X)**2+(RT.fokus.y-HELD_Y)**2<=rw*rw?[RT.fokus]:RT.gegner.filter(e=>!e.tot&&(e.x-HELD_X)**2+(e.y-HELD_Y)**2<=rw*rw).sort((a,b)=>b.hp-a.hp);if(!z.length)continue;treff(z[0],6+.3*l,'bolzen');skillXP('kopf',1)}
   RT.skillCd[k]=sk.cd*(k=='brand'?AW().brandCd:1)}
  if(RT.heldRec>0)RT.heldRec-=dt}

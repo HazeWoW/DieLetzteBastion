@@ -128,3 +128,11 @@ function questPrognose(){const now=Date.now();if(RT.prog&&now-RT.prog.t<20000&&R
  catch(e){erg=['unklar','gelb']}
  finally{S=S0;RT.gegner=rt.g;RT.boss=rt.b;RT.acc=rt.acc;RT.champPlan=rt.cp;RT.wirk=rt.w;RT.turmCd=rt.cd;RT.heldCd=rt.hc;RT.skillCd=rt.sk;RT.fokus=rt.f;RT.aw=null;RT.live=rt.live;RT.simZeit=rt.sz;RT.burgAngriff=rt.ba;RT.burgZeit=rt.bz;RT.nacht=rt.n;RT.questErgebnis=rt.ql}
  RT.prog={t:now,st:S.lauf.stufe,v:erg};return erg}
+
+// ---------- Upgrade-Bewertung ----------
+function kampfWert(){const A=AW();let d=heldDmg()/heldIv()*(1+heldKrit()*(heldKritMul()-1));let t=0;S.lauf.tuerme.forEach((r,si)=>r.forEach(x=>{if(x&&TURM[x.typ].dmg)t+=turmDmg(x,si)/turmIv(x)}));return(d+t)*(1+A.mauer/100*.3)}
+function wertMit(platz,teil){const A=S.lauf.ausr,alt=A[platz];if(teil)A[platz]=teil;else delete A[platz];RT.aw=null;const w=kampfWert();if(alt)A[platz]=alt;else delete A[platz];RT.aw=null;return w}
+function vergleich(teil,platz){const basis=kampfWert();if(platz)return wertMit(platz,teil)/basis-1;let best=-1e9;for(const p of PLAETZE)if(p[1]==teil.typ&&platzFrei(p)){const v=wertMit(p[0],teil)/basis-1;if(v>best)best=v}return best}
+function upgradeInfo(){const L=S.lauf,basis=kampfWert(),plaetze={};let n=0;
+ for(const t of L.inv){let gut=false;for(const p of PLAETZE)if(p[1]==t.typ&&platzFrei(p)){const v=wertMit(p[0],t)/basis-1;if(v>.005){plaetze[p[0]]=true;gut=true}}if(gut)n++}
+ return{n,plaetze}}
