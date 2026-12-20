@@ -58,7 +58,7 @@ function bgDmg(k){const b=BG().hat[k],w=bgAW(k);return C('bg_'+k+'_dmg')*Math.po
 function bgTempo(k){return 1+Math.min(50,bgAW(k).bgTempo)/100}
 function bgKrit(k){return Math.min(.4,.05+bgAW(k).bgKrit/100)}
 function bgBeute(k){const b=BG().hat[k];return Math.min(C('beglBeuteMax'),C('beglBeute0')+C('beglBeuteJe')*(b.lvl-1))/100+Math.min(.2,bgAW(k).bgBeute/100)}
-function bgEP(k,x){const b=BG().hat[k];if(!b)return;b.ep+=x*(1+bgAW(k).bgEp/100);while(b.ep>=bgEPBedarf(b.lvl)){b.ep-=bgEPBedarf(b.lvl);b.lvl++;if(RT.live)toast(`${BEGL[k].n} erreicht Stufe ${b.lvl}`)}}
+function bgEP(k,x){const b=BG().hat[k];if(!b)return;b.ep+=x*(1+bgAW(k).bgEp/100)*(1+.03*fl('drill'));while(b.ep>=bgEPBedarf(b.lvl)){b.ep-=bgEPBedarf(b.lvl);b.lvl++;if(RT.live)toast(`${BEGL[k].n} erreicht Stufe ${b.lvl}`)}}
 function bgSkill(k,s,x){const o=BG().hat[k][s];o.xp+=x;while(o.xp>=skillBedarf(o.l)){o.xp-=skillBedarf(o.l);o.l++}}
 // Von schaden() aufgerufen: fremde EP für eingesetzte Begleiter
 function bgFremdEP(x,ausser){for(const k of BG().einsatz)if(k&&k!==ausser&&bgAktiv(k))bgEP(k,x*C('beglFremdEP')/100)}

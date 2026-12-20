@@ -37,9 +37,10 @@ const BERUF={
  koch:{n:'Koch',rate:8,aus:'mahlzeit',ein:{fisch:2},text:'Kocht Mahlzeiten aus Fisch – noch besser als Brot'},
  schmied:{n:'Schmied',werk:1,text:'Schmiedesteine, Rüstung und Schmuck auf Auftrag, Teile aufwerten'},
  bogenbauer:{n:'Bogenbauer',werk:1,text:'Waffenteile auf Auftrag'},
+ bergmann:{n:'Bergmann',get rate(){return C('bergmannRate')},aus:'eisen',text:'Fördert Eisen'},
  kraeuterfrau:{n:'Kräuterfrau',rate:2,trank:1,text:'Braut Tränke für die Taschen des Waldläufers (kostet Gold)'},
 };
-const BERUF_REIHE=['holzfaeller','steinmetz','bauer','mueller','baecker','fischer','koch','spaeher','schmied','bogenbauer','kraeuterfrau'];
+const BERUF_REIHE=['holzfaeller','steinmetz','bergmann','bauer','mueller','baecker','fischer','koch','spaeher','schmied','bogenbauer','kraeuterfrau'];
 const NAMEN=['Alrik','Berta','Corwin','Dagny','Edrik','Frida','Gerold','Hilde','Ivo','Jorun','Kunrad','Liesel','Magnus','Nella','Oswin','Petra','Rasmus','Sigrun','Tjark','Ulla','Volker','Wiebke','Yrsa','Arnulf','Brunhild','Eckart','Gisela','Hartwig','Irmgard','Leif'];
 const NAHRUNG=['getreide','mehl','brot','fisch','mahlzeit','perlen'];
 const NAHRUNG_N={getreide:'Getreide',mehl:'Mehl',brot:'Brot',fisch:'Fisch',mahlzeit:'Mahlzeit',perlen:'Perlen'};
@@ -68,12 +69,12 @@ function siedSchritt(dt,now){const Si=sied(),L=S.lauf;
  const werkIdx={schmied:0,bogenbauer:0};trankSchritt(now);
  for(const b of Si.bew){const B=BERUF[b.beruf];
   if(!inSchicht(b,now)){b.status=`frei bis ${String(Math.floor(b.von)).padStart(2,'0')} Uhr`;continue}
-  if(B.werk){const Q=Si.auftraege[b.beruf],o=Q[werkIdx[b.beruf]++];if(!o){b.status='keine Aufträge';continue}const t=bewTempo(b);o.fort+=dt/3600*t;b.status=`arbeitet: ${o.name}`;b.xp+=10*dt/3600*t;while(b.xp>=bewBedarf(b.erf)){b.xp-=bewBedarf(b.erf);b.erf++}if(o.fort>=o.dauer)auftragFertig(b.beruf,o,b);continue}
+  if(B.werk){const Q=Si.auftraege[b.beruf],o=Q[werkIdx[b.beruf]++];if(!o){b.status='keine Aufträge';continue}const t=bewTempo(b)*(1+.04*fl('zunft'));o.fort+=dt/3600*t;b.status=`arbeitet: ${o.name}`;bewXP(b,10*dt/3600*t);if(o.fort>=o.dauer)auftragFertig(b.beruf,o,b);continue}
   if(B.trank){b.trank=b.trank||'dmg';const p=trankPreis();if(b.fort>=1&&S.lauf.res.gold<p){b.status='wartet auf Gold';continue}}
   if(B.ein){let ok=true;for(const k in B.ein)if(Si.lager[k]<B.ein[k])ok=false;if(!ok){b.status=`wartet auf ${Object.keys(B.ein).map(k=>NAHRUNG_N[k]).join(', ')}`;continue}}
   b.status='arbeitet';b.fort+=dt/3600*B.rate*bewTempo(b);
   while(b.fort>=1){if(B.ein){let ok=true;for(const k in B.ein)if(Si.lager[k]<B.ein[k])ok=false;if(!ok)break;for(const k in B.ein)Si.lager[k]-=B.ein[k]}
-   b.fort-=1;arbeitsStueck(b,now);b.xp++;while(b.xp>=bewBedarf(b.erf)){b.xp-=bewBedarf(b.erf);b.erf++;if(RT.live&&b.erf%5==0)toast(`${b.name} (${BERUF[b.beruf].n}) erreicht Erfahrung ${b.erf}`)}}}}
+   b.fort-=1;arbeitsStueck(b,now);bewXP(b,1)}}}
 function arbeitsStueck(b,now){const Si=sied(),L=S.lauf,B=BERUF[b.beruf];
  if(B.trank){const p=trankPreis();if(L.res.gold>=p){L.res.gold-=p;Si.traenke[b.trank]++}return}
  if(B.aus){if(L.res[B.aus]!==undefined)L.res[B.aus]++;else Si.lager[B.aus]=(Si.lager[B.aus]||0)+1}
@@ -111,7 +112,7 @@ function auftragDef(art,typ,id){const L=S.lauf,f=werkF(),g=goldMul(L.hoechste),d
  if(art=='schmuck')return{name:TYP[typ].n,dauer:3*d,kosten:{eisen:c(10*f),perlen:2,splitter:c(15*C('auftragKosten')),gold:c(120*g*C('auftragKosten'))}};
  if(art=='waffe')return{name:TYP[typ].n,dauer:2*d,kosten:{holz:c(30*f),eisen:c(10*f),splitter:c(10*C('auftragKosten')),gold:c(80*g*C('auftragKosten'))}};
  if(art=='begl')return{name:TYP[typ].n,dauer:2.5*d,kosten:{eisen:c(15*f),holz:c(15*f),splitter:c(12*C('auftragKosten')),gold:c(100*g*C('auftragKosten'))}};
- if(art=='aufwerten'){const fd=findeTeil(id);if(!fd)return null;const t=fd.t;return{name:`${teilName(t)} auf +${t.plus+1}`,dauer:(1+t.plus*.3)*d,kosten:{steine:1+Math.floor(t.plus/2),gold:c(50*goldMul(t.ilvl)*(t.plus+1)*C('auftragKosten'))}}}}
+ if(art=='aufwerten'){const fd=findeTeil(id);if(!fd)return null;const t=fd.t;return{name:`${teilName(t)} auf +${t.plus+1}`,dauer:(1+t.plus*.3)*d,kosten:{steine:1+Math.floor(t.plus/2),gold:c(50*goldMul(t.ilvl)*(t.plus+1)*C('auftragKosten')*(1-schmiedRabatt()))}}}}
 function hatKosten(k){const L=S.lauf,Si=sied();for(const r in k){const v=r=='perlen'?Si.lager.perlen:(L.res[r]||0);if(v<k[r])return false}return true}
 function zahleKosten(k,f=1){const L=S.lauf,Si=sied();for(const r in k){if(r=='perlen')Si.lager.perlen-=k[r]*f;else L.res[r]-=k[r]*f}}
 function akt_auftrag(beruf,art,typ,id){const Si=sied(),Q=Si.auftraege[beruf];if(Q.length>=C('maxAuftraege'))return'Warteschlange voll';const d=auftragDef(art,typ,id);if(!d)return'Geht nicht';
@@ -120,19 +121,19 @@ function akt_auftrag(beruf,art,typ,id){const Si=sied(),Q=Si.auftraege[beruf];if(
 function akt_auftragWeg(beruf,i){const Q=sied().auftraege[beruf],o=Q[i];if(!o)return;zahleKosten(o.kosten,-1);Q.splice(i,1)}
 function auftragFertig(beruf,o,b){const Si=sied(),L=S.lauf;zaehle('werk');Si.auftraege[beruf]=Si.auftraege[beruf].filter(x=>x!==o);let txt='';
  const bonus=Math.min(.4,.05+.01*b.erf);
- if(o.art=='stein'){L.res.steine++;txt=`${b.name} hat einen Schmiedestein fertig`}
+ if(o.art=='stein'){L.res.steine++;const zw=Math.random()<schmiedSteinChance(b);if(zw)L.res.steine++;txt=zw?`${b.name} hat sogar zwei Schmiedesteine fertig`:`${b.name} hat einen Schmiedestein fertig`}
  else if(o.art=='aufwerten'){const fd=findeTeil(o.id);if(fd&&fd.t.plus<10){fd.t.plus++;RT.aw=null;txt=`${b.name}: ${teilName(fd.t)} ist jetzt +${fd.t.plus}`}else txt=`${b.name}: Teil zum Aufwerten nicht mehr da`}
  else if(o.art=='begl'){txt=`${b.name} hat geschmiedet: `+beute(neuesBTeil(L.hoechste,{typ:o.typ,bonus}),BERUF[beruf].n)}
- else{txt=`${b.name} hat geschmiedet: `+beute(neuesTeil(L.hoechste,{typ:o.typ,bonus}),BERUF[beruf].n)}
+ else{txt=`${b.name} hat geschmiedet: `+beute(bbZus(neuesTeil(L.hoechste,{typ:o.typ,bonus}),beruf,b),BERUF[beruf].n)}
  logEintrag(txt,RT.simZeit);if(RT.live)toast(txt,1)}
 
 // ---------- Tränke und Taschen ----------
 const TRANK={dmg:{n:'Schadenstrank',k:'Schaden'},tempo:{n:'Tempotrank',k:'Tempo'},krit:{n:'Krit-Trank',k:'Krit'},heil:{n:'Heiltrank',k:'Heilung'}};
 const REGEL={boss:'bei Boss',champion:'bei Champion',burg:'Burg unter …',immer:'immer wenn bereit'};
-function trankPreis(){return Math.ceil(C('trankKosten')*goldMul(S.lauf.hoechste))}
+function trankPreis(){return Math.ceil(C('trankKosten')*goldMul(S.lauf.hoechste)*(1-kraeuterRabatt()))}
 function kk(){return 1+.1*fl('kraeuter')}
 function taschen(){const L=S.lauf;if(!L.taschen)L.taschen=[0,1,2,3].map(()=>({trank:null,regel:'boss',schwelle:50}));if(!L.buffs)L.buffs={};return L.taschen}
-function trankBuff(k){const b=S.lauf.buffs;if(!b||!b[k]||b[k]<=(RT.simZeit||Date.now()))return 0;if(heldWeg())return 0;return k=='krit'?C('kritTrank')/100*kk():C('trankWirkung')/100*kk()}
+function trankBuff(k){const b=S.lauf.buffs;if(!b||!b[k]||b[k]<=(RT.simZeit||Date.now()))return 0;if(heldWeg())return 0;return (k=='krit'?C('kritTrank')/100*kk():C('trankWirkung')/100*kk())*kraeuterStaerke()}
 function trankSchritt(now){const T=taschen(),L=S.lauf,Si=sied(),B=L.buffs;
  for(const t of T){if(!t.trank||Si.traenke[t.trank]<1)continue;const k=t.trank;if(B[k]&&B[k]>now)continue;if(k!='heil'&&heldWeg())continue;
   let los=false;if(t.regel=='immer')los=true;else if(t.regel=='boss')los=!!(RT.boss&&!RT.boss.tot);else if(t.regel=='champion')los=RT.gegner.some(e=>e.typ=='champion'&&!e.tot);else if(t.regel=='burg')los=L.burg/burgMax()<t.schwelle/100;
@@ -145,12 +146,12 @@ function trankSchritt(now){const T=taschen(),L=S.lauf,Si=sied(),B=L.buffs;
 function werkHtml(){const Si=sied();let h='';
  if(UI.werkWahl)return werkWahlHtml();
  for(const beruf of['schmied','bogenbauer']){const n=Si.bew.filter(b=>b.beruf==beruf).length,Q=Si.auftraege[beruf];
-  h+=`<h3>${BERUF[beruf].n} ${n?`<span class="sub">(${n})</span>`:''}</h3>`;
+  h+=`<h3>${BERUF[beruf].n} ${n?`<span class="sub">(${n})</span>`:''}</h3>`+handwerkerHtml(beruf);
   if(!n){h+=`<p class="sub">Noch kein ${BERUF[beruf].n} in der Siedlung.</p>`;if(!Q.length)continue}
   Q.forEach((o,i)=>{h+=`<div class="eintrag"><div class="voll"><div class="zeile"><b>${o.name}</b><span class="sub">${fz((o.dauer-o.fort)*3600/Math.max(.01,n?1:0.01))}</span></div>${balken(o.fort/o.dauer,'duenn')}</div><button class="zu" data-a="awegl" data-k="${beruf}" data-i="${i}">✕</button></div>`});
   if(Q.length<C('maxAuftraege'))h+=`<button class="gross" data-a="werkwahl" data-k="${beruf}">Auftrag geben<small>${Q.length} / ${C('maxAuftraege')} in der Warteschlange</small></button>`;
   else h+=`<p class="sub">Warteschlange voll.</p>`}
- h+=`<h3>Kräuterfrau</h3>`;const kf=Si.bew.filter(b=>b.beruf=='kraeuterfrau');
+ h+=`<h3>Kräuterfrau</h3>`+handwerkerHtml('kraeuterfrau');const kf=Si.bew.filter(b=>b.beruf=='kraeuterfrau');
  if(!kf.length)h+=`<p class="sub">Noch keine Kräuterfrau in der Siedlung.</p>`;
  for(const b of kf)h+=`<div class="zeile"><span>${b.name} braut</span></div><div class="chips">${Object.keys(TRANK).map(k=>`<button data-a="braue" data-k="${b.id}" data-t="${k}" class="${b.trank==k?'an':''}">${TRANK[k].k}</button>`).join('')}</div>`;
  h+=`<p class="sub">${fmt(trankPreis())} Gold je Trank.</p><div class="werte">${Object.keys(TRANK).map(k=>`<div><small>${TRANK[k].k}</small><b>${Si.traenke[k]}</b></div>`).join('')}</div><p class="sub">Tränke legst du beim Waldläufer unter Ausrüstung → Taschen ein.</p>`;

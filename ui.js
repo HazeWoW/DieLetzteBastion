@@ -41,8 +41,8 @@ function kopfAktualisieren(){const L=S.lauf,b=Math.max(1,Math.round(C('bossAlle'
  const r=L.res;$('k-res').innerHTML=['gold','holz','stein','eisen','wissen'].map(k=>`<span>${ICO[k]}${fmt(r[k])}</span>`).join(''); burgAnzeige();infoSchilder();
  const bb=$('bossbar');if(RT.boss&&!RT.boss.tot){bb.style.display='block';bb.innerHTML=`<b>${RT.boss.name}</b>${balken(RT.boss.hp/RT.boss.max,'boss')}`}else bb.style.display='none'}
 
-function infoSchilder(){const L=S.lauf,a=L.forschung.aktiv,q=L.quests.aktiv,now=Date.now();let h='';
- if(a){const f=FORSCHUNG.find(x=>x.key==a.key),rest=(a.ende-now)/1000;h+=`<button class="schild" data-t="forschung">${ICO.forsch}<span><b>${f.name} ${fl(a.key)+1}</b><small>noch ${fz(rest)}</small>${balken(1-rest/a.dauer,'duenn')}</span></button>`}
+function infoSchilder(){const L=S.lauf,q=L.quests.aktiv,now=Date.now();let h='';
+ for(const a of forschLaeufe()){const f=FORSCHUNG.find(x=>x.key==a.key),rest=(a.ende-now)/1000;h+=`<button class="schild" data-t="forschung">${ICO.forsch}<span><b>${f.name} ${fl(a.key)+1}</b><small>noch ${fz(rest)}</small>${balken(1-rest/a.dauer,'duenn')}</span></button>`}
  if(q){const rest=(q.ende-now)/1000;h+=`<button class="schild" data-t="held">${ICO.held}<span><b>${q.name}</b><small>noch ${fz(rest)}</small>${balken(1-rest/q.dauer,'duenn')}</span></button>`}
  const B=S.lauf.buffs||{};for(const k of['dmg','tempo','krit'])if(B[k]&&B[k]>now)h+=`<div class="schild"><span><b>${TRANK[k].n}</b><small>noch ${fz((B[k]-now)/1000)}</small></span></div>`;
  const el=$('schilder');if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}el.style.top=(RT.boss&&!RT.boss.tot?54:8)+'px'}
@@ -161,13 +161,13 @@ function questHtml(){const Q=S.lauf.quests;let h=bgQuestHtml();
  h+=`<p class="sub">Fällt die Bastion während einer Quest, gehen 25 % der Beute verloren (höchstens 50 %). Die EP bleiben.</p>`;return h}
 
 
-function forschHtml(){const L=S.lauf,a=L.forschung.aktiv;let h='<h2>Forschung</h2>';S.katOffen=S.katOffen||{};
- if(a){const f=FORSCHUNG.find(x=>x.key==a.key),rest=(a.ende-Date.now())/1000;h+=`<div class="aktiv"><div class="zeile"><b>${f.name} ${fl(a.key)+1}</b><span class="sub">noch ${fz(rest)}</span></div>${balken(1-rest/a.dauer)}</div>`}
- else h+=`<p class="sub">Ein Forschungsplatz frei.</p>`;
+function forschHtml(){const L=S.lauf,La=forschLaeufe(),frei=La.length<forschPlaetze();let h='<h2>Forschung</h2>';S.katOffen=S.katOffen||{};
+ h+=`<p class="sub">Forschungsplätze: ${La.length} / ${forschPlaetze()} belegt${forschPlaetze()<4?' · weitere über „Studierzimmer“':''}</p>`;
+ for(const a of La){const f=FORSCHUNG.find(x=>x.key==a.key),rest=(a.ende-Date.now())/1000,p=beschlPreis(a);h+=`<div class="aktiv"><div class="zeile"><b>${f.name} ${fl(a.key)+1}</b><span class="sub">noch ${fz(rest)}</span></div>${balken(1-rest/a.dauer)}<button class="klein" data-a="beschl" data-k="${a.key}" ${L.res.gold>=p?'':'disabled'}>${UI.aktion=='bs'+a.key?'Wirklich? Nochmal tippen':`Sofort fertig für ${fmt(p)} Gold`}</button></div>`}
  const kats=[...new Set(FORSCHUNG.map(f=>f.kat))];for(const kat of kats){const fs=FORSCHUNG.filter(f=>f.kat==kat).sort((x,y)=>(fl(x.key)>=x.max)-(fl(y.key)>=y.max)||forschDauer(x)-forschDauer(y));const auf=!!S.katOffen[kat],bereit=fs.filter(f=>fl(f.key)<f.max&&leisten(forschKosten(f))).length;
   h+=`<button class="kat" data-a="kat" data-k="${kat}"><span>${auf?'▾':'▸'} ${kat}</span><small>${bereit?bereit+' leistbar · ':''}${fs.filter(f=>fl(f.key)<f.max).length} offen</small></button>`;if(!auf)continue;
   for(const f of fs){const l=fl(f.key),voll=l>=f.max,c=forschKosten(f);if(!c.wissen)delete c.wissen;
-  h+=`<div class="eintrag ${voll?'grau':''}"><div><b>${f.name} <span class="sub">${l}/${f.max}</span></b><small>${f.text}</small>${voll?'<small>Fertig erforscht</small>':`<small>${kostenHtml(c)} · ${fz(forschDauer(f))}</small>`}</div>${voll?'':`<button class="${!a&&leisten(c)?'':'zu'}" data-a="forschen" data-k="${f.key}">${a&&a.key==f.key?'läuft':'Start'}</button>`}</div>`}}
+  const rq=forschReqOk(f),lf=forschLaeuft(f.key);h+=`<div class="eintrag ${voll?'grau':''}"><div><b>${f.name} <span class="sub">${l}/${f.max}</span></b><small>${fText(f)}</small>${voll?'<small>Fertig erforscht</small>':`<small>${kostenHtml(c)} · ${fz(forschDauer(f))}${rq?'':` · <span class="rot">ab Höchststufe ${f.req(l)}</span>`}</small>`}</div>${voll?'':`<button class="${frei&&!lf&&rq&&leisten(c)?'':'zu'}" data-a="forschen" data-k="${f.key}">${lf?'läuft':'Start'}</button>`}</div>`}}
  return h}
 
 function lagerHtml(){const L=S.lauf,st=S.ewig.stats;let h='<h2>Lager</h2><div class="werte res">'+['gold','holz','stein','eisen','wissen'].map(k=>`<div>${ICO[k]}<small>${RESN[k]}</small><b>${fmt(L.res[k])}</b></div>`).join('')+'</div>'+`<div class="zeile"><span>Splitter</span><b>${fmt(L.res.splitter)}</b></div><div class="zeile"><span>Schmiedesteine</span><b>${fmt(L.res.steine)}</b></div>`+`<h3>Vorräte der Siedlung</h3>`+NAHRUNG.map(k=>`<div class="zeile"><span>${NAHRUNG_N[k]}</span><b>${fmt(sied().lager[k]||0)}</b></div>`).join('');
@@ -245,7 +245,8 @@ function klick(e){const b=e.target.closest('[data-a]');if(!b)return;const a=b.da
  case'abriss':if(UI.abriss){akt_abreissen(...UI.turm);UI.turm=null;UI.abriss=null}else UI.abriss=1;break;
  case'attr':{const H=S.lauf.held;if(H.punkte>0){H.attr[b.dataset.k]++;H.punkte--}}break;
  case'autoattr':S.lauf.held.auto=b.checked;if(b.checked)autoVerteilen();break;
- case'forschen':if(!akt_forschen(b.dataset.k))toast(S.lauf.forschung.aktiv?'Es läuft schon eine Forschung':'Nicht genug Rohstoffe');break;
+ case'forschen':{const k=b.dataset.k,f=FORSCHUNG.find(x=>x.key==k);if(!akt_forschen(k))toast(forschLaeuft(k)?'Läuft schon':forschLaeufe().length>=forschPlaetze()?'Alle Forschungsplätze belegt':!forschReqOk(f)?'Höchststufe noch zu niedrig':'Nicht genug Rohstoffe')}break;
+ case'beschl':{const k=b.dataset.k;if(UI.aktion=='bs'+k){if(!akt_beschleunigen(k))toast('Nicht genug Gold');UI.aktion=null}else UI.aktion='bs'+k}break;
  case'kauf':if(!akt_kaufen(b.dataset.k,+b.dataset.n))toast('Nicht genug Gold');break;
  case'export':exportieren();break;
  case'import':importieren();break;

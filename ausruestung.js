@@ -53,7 +53,7 @@ function wurfSel(bonus=0){const g=SEL_GEW.map((w,i)=>w*Math.pow(C('seltenGlueck'
 function neuesTeil(ilvl,opt={}){const L=S.lauf;const typ=opt.typ||FUND_TYPEN[Math.random()*FUND_TYPEN.length|0];let sel=Math.max(opt.min||0,wurfSel(opt.bonus||0));sel=Math.min(6,sel);if(sel>=6&&ilvl<C('uraltAb'))sel=5;if(sel>=5&&ilvl<C('mythAb'))sel=4;
  const T=TYP[typ],m=SEL_MUL[sel],rnd=()=>.8+Math.random()*.4;
  let haupt;if(T.g=='w'){const k=T.h,[a,b]=HAUPT_W[k];haupt={k,v:(a+b*ilvl)*m*rnd()}}else{const k=['kraft','geschick','auge'][Math.random()*3|0];haupt={k,v:(2+ilvl*.6)*m*(T.g=='s'?1.3:1)*rnd()}}
- const pool=Object.keys(WERT).filter(k=>k!=haupt.k);const zus=[];for(let i=0;i<sel&&pool.length;i++){const k=pool.splice(Math.random()*pool.length|0,1)[0],w=WERT[k];zus.push({k,v:(w[2]+w[3]*ilvl)*m*rnd()})}
+ const pool=Object.keys(WERT).filter(k=>k!=haupt.k&&!k.startsWith('bg'));const zus=[];for(let i=0;i<sel&&pool.length;i++){const k=pool.splice(Math.random()*pool.length|0,1)[0],w=WERT[k];zus.push({k,v:(w[2]+w[3]*ilvl)*m*rnd()})}
  let set=null;if(sel>=3&&Math.random()<C('setChance')/100){const moegl=Object.keys(SETS).filter(s=>SETS[s].typen.includes(typ));if(moegl.length)set=moegl[Math.random()*moegl.length|0]}
  L.itemId=(L.itemId||0)+1;return{id:L.itemId,typ,sel,ilvl,haupt,zus,set,plus:0}}
 function invMax(){return C('inventar')+(S.lauf.invPlus||0)}
@@ -111,7 +111,7 @@ function questSchritt(now){const L=S.lauf,Q=L.quests;
 function heldWeg(){return!!(S.lauf.quests&&S.lauf.quests.aktiv)}
 function akt_questStart(id){const Q=S.lauf.quests;if(Q.aktiv)return false;const q=Q.angebote.find(x=>x.id==id);if(!q)return false;Q.angebote=Q.angebote.filter(x=>x.id!=id);const now=Date.now();Q.aktiv={...q,start:now,ende:now+q.dauer*1000,faelle:0};if(Q.angebote.length<C('questPlaetze')&&!Q.naechste)Q.naechste=now+C('questTakt')*60000;RT.fokus=RT.fokus;return true}
 function akt_questAbbruch(){const Q=S.lauf.quests;if(!Q.aktiv)return false;logEintrag(`Quest abgebrochen: ${Q.aktiv.name}`);Q.aktiv=null;return true}
-function questAbschluss(now){const L=S.lauf,Q=L.quests,q=Q.aktiv;Q.aktiv=null;const v=1-Math.min(.5,.25*q.faelle);
+function questAbschluss(now){const L=S.lauf,Q=L.quests,q=Q.aktiv;Q.aktiv=null;const v=(1-Math.min(.5,.25*q.faelle))*(1+.03*fl('kundsch'));
  L.held.ep+=0;heldEP(q.ep);const gold=Math.ceil(q.gold*v);L.res.gold+=gold;const teile=[];
  for(let i=0;i<q.teile;i++)if(Math.random()<v||v==1)teile.push(beute(neuesTeil(L.hoechste,{bonus:q.bonus}),'Quest'));
  {const bf=bgQuestFund(q);if(bf)teile.push(bf)}let st=0;for(let i=0;i<q.steine;i++)if(Math.random()<v)st++;L.res.steine+=st;let w=0;if(Math.random()<q.wissen*v){w=1;L.res.wissen++}
@@ -120,7 +120,7 @@ function questAbschluss(now){const L=S.lauf,Q=L.quests,q=Q.aktiv;Q.aktiv=null;co
 function questPrognose(){const now=Date.now();if(RT.prog&&now-RT.prog.t<20000&&RT.prog.st==S.lauf.stufe)return RT.prog.v;
  // Probelauf: eine Stufenlänge ohne den Waldläufer, auf einer Kopie des Spielstands
  const S0=S,rt={g:RT.gegner,b:RT.boss,acc:RT.acc,cp:RT.champPlan,w:RT.wirk,cd:RT.turmCd,hc:RT.heldCd,sk:RT.skillCd,f:RT.fokus,aw:RT.aw,live:RT.live,sz:RT.simZeit,ba:RT.burgAngriff,bz:RT.burgZeit,n:RT.nacht,ql:RT.questErgebnis};
- let erg;try{S=JSON.parse(JSON.stringify(S0));const L=S.lauf;L.auto=false;L.quests.aktiv={name:'',ende:Infinity,faelle:0};L.forschung.aktiv=null;
+ let erg;try{S=JSON.parse(JSON.stringify(S0));const L=S.lauf;L.auto=false;L.quests.aktiv={name:'',ende:Infinity,faelle:0};L.forschung.laeufe=[];
   const idx=rt.g.indexOf(rt.b);RT.gegner=JSON.parse(JSON.stringify(rt.g.filter(e=>!e.tot),(k,v)=>k=='brandQ'?undefined:v));RT.boss=idx>=0?RT.gegner[rt.g.filter(e=>!e.tot).indexOf(rt.b)]:null;
   RT.wirk=[];RT.turmCd={...rt.cd};RT.skillCd={...rt.sk};RT.fokus=null;RT.aw=null;RT.live=false;RT.champPlan=(rt.cp||[]).slice();
   const n0=S.ewig.stats.niederlagen;let minB=1,bresche=false;const dauer=stufenDauer();
